@@ -3,9 +3,9 @@
 Homesick is a small Zig CLI for managing dotfiles. Each dotfiles repository is
 called a *castle* and lives under `~/.homesick/repos`.
 
-**Homesick is in development.** You can add castles, link and unlink
-their files, view command help and check the installed version.
-Updating castles is still planned.
+**Homesick is in development.** Add a castle, link its dotfiles into your
+home directory and update it from Git. You can unlink it later without
+removing the repository.
 
 If you use Ruby Homesick, keep it installed and run this build by its full
 path to avoid shadowing your existing command.
@@ -158,8 +158,7 @@ Earlier changes remain if linking stops. Run the command again to resume.
 
 ## Unlink a castle
 
-The development build supports `homesick unlink <castle>`. In v0.4.0 and
-earlier this command is unavailable.
+Use `homesick unlink <castle>` starting with v0.5.0.
 
 ```sh
 homesick unlink work
@@ -180,13 +179,46 @@ Unlink before moving or deleting entries in the castle or changing
 `.homesick_subdir`. Homesick checks only the current layout. It leaves
 stale links outside that layout for you to review.
 
-## Planned command
+## Update a castle
 
-`homesick update <castle>` will fast-forward a clean castle from its upstream.
-For now, `update` and its alias `pull` exit with an error and leave files alone.
+The development build supports `homesick update <castle>`. In v0.5.0 and
+earlier this command is unavailable. Use Git with support for
+`git fetch --porcelain`. The castle must be a Git working tree with a
+checked-out branch tracking exactly one branch on `origin`.
 
-Use Git directly inside the castle for commits and pushes. See the
-[roadmap](https://github.com/xentek/homesick/issues/1) for planned work.
+```sh
+homesick update work
+```
+
+Homesick checks for local changes, fetches the tracked branch and
+compares the exact fetched commit with the local branch. Fetching may
+refresh remote-tracking metadata even when the update stops.
+
+- **Already current** — the command succeeds without changing the checkout.
+- **Behind** — Homesick rechecks the branch, tracking configuration and
+  working files, then fast-forwards to the fetched commit.
+- **Ahead or diverged** — Homesick refuses the update, even if Git could
+  merge the changes automatically.
+
+Staged, unstaged, untracked or conflicted files, dirty submodules and
+unfinished Git operations block the update. Homesick also refuses hidden
+index changes such as `skip-worktree` or `assume-unchanged` entries and
+checks for ignored files an update could overwrite.
+
+`homesick pull` is an alias for `homesick update`. Neither command creates a
+merge commit, rebases, stashes, pushes or changes your links. Existing
+symlinks reflect changes to their targets. Run `homesick link work` to
+link new entries and review stale links if the castle layout changed.
+
+If an update stops, inspect the castle directly before retrying.
+
+```sh
+cd ~/.homesick/repos/work
+git status
+git branch -vv
+```
+
+Use Git directly inside the castle for commits, pushes and conflict resolution.
 
 ## Development
 
@@ -195,9 +227,9 @@ zig fmt --check build.zig src
 zig build test
 ```
 
-The test step requires Git. It runs Zig unit tests and CLI tests using
-disposable homes and local repositories. Release builds take the annotated tag as a build option,
-for example `zig build -Doptimize=ReleaseFast -Dtag=v0.0.0`.
+The test step requires Git and Python 3. It runs Zig unit tests and CLI
+tests using disposable homes and local repositories. Release builds
+take the annotated tag as a build option, for example `zig build -Doptimize=ReleaseFast -Dtag=v0.0.0`.
 
 See [Contributing](CONTRIBUTING.md) for the PR workflow, local CI checks
 and Linux line coverage instructions. The coverage target is at least 70%.

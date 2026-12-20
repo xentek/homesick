@@ -67,3 +67,4 @@ check 1 add example.git example
 grep -q 'Git' "$tmp/err"
 sh tests/add.sh "$binary" "$tmp"
 sh tests/link.sh "$binary" "$tmp"
+python3 tests/update.py "$binary"
