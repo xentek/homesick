@@ -26,13 +26,17 @@ pub fn ensureRepos(io: std.Io, root: Dir) !Dir {
 }
 
 // Open each component separately. Only absence permits trying another store.
-fn openCastle(io: std.Io, root: Dir, store: []const u8, name: []const u8) !Dir {
+pub fn openRepos(io: std.Io, root: Dir, store: []const u8) !Dir {
     const options: Dir.OpenOptions = .{ .follow_symlinks = false, .iterate = true };
     const base = try root.openDir(io, store, options);
     defer base.close(io);
-    const repos = try base.openDir(io, "repos", options);
+    return base.openDir(io, "repos", options);
+}
+
+fn openCastle(io: std.Io, root: Dir, store: []const u8, name: []const u8) !Dir {
+    const repos = try openRepos(io, root, store);
     defer repos.close(io);
-    return repos.openDir(io, name, options);
+    return repos.openDir(io, name, .{ .follow_symlinks = false, .iterate = true });
 }
 
 fn probe(io: std.Io, root: Dir, store: []const u8, name: []const u8) !?Dir {

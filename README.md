@@ -94,8 +94,8 @@ homezick help add
 homezick help update
 ```
 
-Homezick accepts `clone` as an alias for `add` and `pull` as an
-alias for `update`. Both spellings use the same arguments and help page.
+Homezick accepts `clone` for `add`, `pull` for `update` and `show_path`
+for `list`. Each alias uses the same arguments and help page as its command.
 For example, `homezick help clone` shows the `add` page.
 
 ## Runtime options
@@ -154,6 +154,38 @@ store also fails. Homezick never moves castles or renames their manifests.
 
 The examples below use the new store. For a legacy castle, use its
 existing path under `~/.homesick/repos` when running Git directly.
+
+## List castles
+
+Run `homezick list` to see both stores in one table, sorted by name.
+The columns show the name, Git remote, absolute path and migration status.
+Homezick prefers `origin`, falling back to the first configured remote.
+It omits URL user information, query strings and fragments. A castle
+without a remote shows `(none)`. If Git cannot read the configuration,
+the remote shows `(unavailable)`. Listing never fetches or creates directories.
+
+Castles in the old store or with an old manifest are marked `legacy`.
+The warning is yellow on a terminal unless `NO_COLOR` is set. Redirected
+output has no color. A name or manifest collision, unsafe metadata or
+an external Git directory shows as `blocked`. This is a preliminary
+check. Listing never moves files or changes links.
+
+Give a name to print just the selected absolute path and a newline.
+This works without Git, including when the path contains spaces.
+
+```sh
+homezick list work
+cd "$(homezick list work)"
+```
+
+If the name occurs in both stores, the new store comes first in the table.
+A named lookup selects that copy and warns on stderr. A missing castle
+returns a nonzero status with an error on stderr. In scripts, check the
+status before changing directories.
+
+```sh
+castle=$(homezick list "my work") && cd "$castle"
+```
 
 ## Add a castle
 

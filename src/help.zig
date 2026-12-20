@@ -1,6 +1,6 @@
 const std = @import("std");
 
-pub const Command = enum { add, link, unlink, update, version, help };
+pub const Command = enum { add, list, link, unlink, update, version, help };
 
 const quiet = "-q, --quiet suppress routine messages, keeping requested output and warnings.";
 const preview = "-d, --dry-run preview without changes or remote access.";
@@ -27,7 +27,7 @@ const Entry = struct {
     fn detail(comptime self: Entry) []const u8 {
         const alias = if (self.alias) |name| "Alias: " ++ name ++ "\n" else "";
         const flags = switch (self.command) {
-            .help, .version => quiet,
+            .help, .version, .list => quiet,
             .link => quiet ++ "\n" ++ preview ++ "\n" ++ conflicts,
             else => quiet ++ "\n" ++ preview,
         };
@@ -51,6 +51,20 @@ const entries = [_]Entry{
         \\.homesickrc or link files. Run homezick link separately.
         ,
         .example = "add https://github.com/example/dotfiles.git work",
+    },
+    .{
+        .command = .list,
+        .args = " [castle]",
+        .alias = "show_path",
+        .summary = "List castles or print one path",
+        .description =
+        \\List both stores by name with remote, absolute path and migration status.
+        \\Remote credentials are hidden. No directories are created or fetched.
+        \\With a name, print just its absolute path. A duplicate selects the
+        \\~/.homezick copy and warns on stderr. A missing name is an error.
+        \\To change your current shell's directory, use cd "$(homezick list work)".
+        ,
+        .example = "list work",
     },
     .{
         .command = .link,
@@ -128,7 +142,7 @@ pub const overview = blk: {
         text = text ++ std.fmt.comptimePrint("  {s:<25} {s}{s}\n", .{ entry.syntax(), entry.summary, alias });
     }
     break :blk text ++ "\n" ++ placement ++ "\n" ++ quiet ++ "\n" ++
-        "Castle commands: " ++ preview ++ "\nLink only: " ++ conflicts ++
+        "Add, link, unlink and update: " ++ preview ++ "\nLink only: " ++ conflicts ++
         "\n-v and --version are deprecated. Use 'homezick version'.\nRun 'homezick help <command>' for details.\n";
 };
 

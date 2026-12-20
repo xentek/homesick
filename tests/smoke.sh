@@ -39,7 +39,7 @@ cp "$binary" "$tmp/homezick"
     check 0 version
     cmp "$tmp/expected" "$tmp/out"
     check 0 help
-    for topic in add clone link unlink update pull version help; do
+    for topic in add clone list show_path link unlink update pull version help; do
         check 0 help "$topic"
     done
 )
@@ -100,4 +100,5 @@ check 1 add example.git example
 grep -q 'Git' "$tmp/err"
 sh tests/add.sh "$binary" "$tmp"
 sh tests/link.sh "$binary" "$tmp"
+python3 tests/list.py "$binary"
 python3 tests/update.py "$binary"
