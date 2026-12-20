@@ -1,0 +1,64 @@
+"""Exercise tag policy against a disposable Git history."""
+import os
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+from release import check_history, git, settings
+
+
+class ReleaseTests(unittest.TestCase):
+    def test_latest(self):
+        for suffix, latest, prerelease in [
+            ("", "true", "false"),
+            ("-rc1", "false", "true"),
+            ("+build.2", "false", "false"),
+            ("-rc.1+build.2", "false", "true"),
+        ]:
+            tag = "v1.2.3" + suffix
+            self.assertEqual(settings(tag), dict(tag=tag, latest=latest, prerelease=prerelease))
+
+    def test_invalid(self):
+        for tag in ["1.2.3", "v1.0", "v01.0.0", "v0.0.1-01", "v1.2.3+", "v1.2.3-a..b"]:
+            with self.assertRaises(SystemExit):
+                settings(tag)
+
+    def test_history(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            self.addCleanup(os.chdir, os.getcwd())
+            os.chdir(tmp)
+            git("init", "-q")
+            git("config", "user.name", "Tester")
+            git("config", "user.email", "test@example.org")
+            git("config", "commit.gpgSign", "false")
+            git("config", "tag.gpgSign", "false")
+            git("commit", "--allow-empty", "-m", "Initial commit")
+            git("commit", "--allow-empty", "-m", "feat: stub")
+            first = git("rev-parse", "HEAD")
+            git("update-ref", "refs/remotes/origin/main", first)
+            git("tag", "v0.0.0")
+            with self.assertRaises(SystemExit):
+                check_history(first, "v0.0.0")
+            git("tag", "-fa", "v0.0.0", "-m", "stub")
+            check_history(first, "v0.0.0")
+            with self.assertRaises(SystemExit):
+                check_history(first, "v1.0.0")
+            git("commit", "--allow-empty", "-m", "feat: second")
+            second = git("rev-parse", "HEAD")
+            git("tag", "-a", "v0.0.1-rc1", "-m", "rc")
+            with self.assertRaises(SystemExit):
+                check_history(second, "v0.0.1-rc1")
+            git("update-ref", "refs/remotes/origin/main", second)
+            check_history(second, "v0.0.1-rc1")
+            git("tag", "-a", "v0.0.1", "-m", "duplicate")
+            with self.assertRaises(SystemExit):
+                check_history(second, "v0.0.1")
+            git("tag", "-d", "v0.0.0")
+            with self.assertRaises(SystemExit):
+                check_history(second)
+
+
+if __name__ == "__main__":
+    unittest.main()

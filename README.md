@@ -8,6 +8,47 @@ command list. Castle commands exit with an error and leave your files alone.
 If you use Ruby Homesick, keep it installed and run this build by its full
 path to avoid shadowing your existing command.
 
+## Install or upgrade
+
+Choose the [latest stable release](https://github.com/xentek/homesick/releases/latest).
+Until the first release is published, [build from source](#build-and-try-it).
+The [full releases page](https://github.com/xentek/homesick/releases) includes
+release candidates and builds with metadata.
+
+Download `SHA256SUMS` and the matching archive into an empty directory.
+Replace `v0.0.0` with the release tag when installing a newer version.
+
+| System | `uname -m` | Archive |
+| --- | --- | --- |
+| Linux | `x86_64` | `homesick-v0.0.0-linux-x86_64.tar.gz` |
+| Linux | `aarch64` | `homesick-v0.0.0-linux-arm64.tar.gz` |
+| macOS Intel | `x86_64` | `homesick-v0.0.0-macos-x86_64.tar.gz` |
+| macOS Apple silicon | `arm64` | `homesick-v0.0.0-macos-arm64.tar.gz` |
+
+Set `archive` to your filename. Verify the checksum before extracting.
+The following example uses Linux x86_64. On macOS, use `shasum -a 256 -c`
+in place of `sha256sum -c`.
+
+```sh
+archive=homesick-v0.0.0-linux-x86_64.tar.gz
+awk -v name="$archive" '$2 == name' SHA256SUMS | sha256sum -c - &&
+  tar -xzf "$archive" homesick &&
+  ./homesick version
+```
+
+Check that the version matches the tag. To install or upgrade, copy the
+verified executable into a directory on your PATH. Confirm replacement
+only if the existing file is the Homesick binary you intend to upgrade.
+
+```sh
+mkdir -p "$HOME/.local/bin"
+cp -i homesick "$HOME/.local/bin/homesick"
+export PATH="$HOME/.local/bin:$PATH"
+homesick version
+```
+
+Add the export to your shell profile to keep it across sessions.
+
 ## Build and try it
 
 Use Zig 0.17.1 on Linux or macOS. From the repository root, run
@@ -55,6 +96,13 @@ for example `zig build -Doptimize=ReleaseFast -Dtag=v0.0.0`.
 
 See [Contributing](CONTRIBUTING.md) for the PR workflow, local CI checks
 and Linux line coverage instructions. The coverage target is at least 70%.
+
+## Maintainer releases
+
+Squash merge via a PR, wait for CI on `main`, then push one annotated
+`vX.Y.Z` tag per commit. GitHub Actions repeats the checks, tests all four
+archives on native runners and publishes them with SHA-256 checksums.
+Only plain versions become Latest. See the [tagging and retry instructions](CONTRIBUTING.md#publish-a-release).
 
 ## License
 

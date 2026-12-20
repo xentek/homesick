@@ -1,0 +1,66 @@
+"""Validate release history and select GitHub release flags."""
+import os
+import re
+import subprocess
+import sys
+
+NUMBER = r"(?:0|[1-9][0-9]*)"
+IDENT = rf"(?:{NUMBER}|[0-9]*[A-Za-z-][0-9A-Za-z-]*)"
+VERSION = re.compile(
+    rf"v{NUMBER}\.{NUMBER}\.{NUMBER}"
+    rf"(?P<pre>-{IDENT}(?:\.{IDENT})*)?"
+    r"(?P<build>\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?"
+)
+
+
+def git(*args):
+    return subprocess.check_output(["git", *args], text=True).strip()
+
+
+def check_history(revision, tag=None):
+    # The repository's initial README/license commit predates releases.
+    history = git("rev-list", "--first-parent", "--reverse", "origin/main").splitlines()[1:]
+    if revision not in history:
+        sys.exit("Release commit must be on the first-parent history of main")
+    tags = {}
+    refs = git("for-each-ref", "--format=%(refname:strip=2) %(*objectname)", "refs/tags")
+    for ref in refs.splitlines():
+        name, *target = ref.split()
+        if target and VERSION.fullmatch(name):
+            tags.setdefault(target[0], []).append(name)
+
+    for index, commit in enumerate(history):
+        names = tags.get(commit, [])
+        if commit == revision and tag is None and not names:
+            print(f"::notice::After CI passes, push an annotated version tag for {commit}")
+            break
+        if len(names) != 1:
+            sys.exit(f"Expected one annotated SemVer tag on {commit}, found {names}")
+        if index == 0 and names != ["v0.0.0"]:
+            sys.exit("The first release must be v0.0.0")
+        if commit == revision:
+            if tag is not None and names != [tag]:
+                sys.exit(f"{tag} must be an annotated tag on {commit}")
+            break
+
+
+def settings(tag):
+    match = VERSION.fullmatch(tag)
+    if not match:
+        sys.exit(f"Invalid release tag: {tag!r}")
+    return {
+        "tag": tag,
+        "latest": str(not (match["pre"] or match["build"])).lower(),
+        "prerelease": str(bool(match["pre"])).lower(),
+    }
+
+
+if __name__ == "__main__":
+    tag = None
+    if os.environ["GITHUB_EVENT_NAME"] == "push":
+        if os.environ["GITHUB_REF_TYPE"] == "tag":
+            tag = os.environ["GITHUB_REF_NAME"]
+        check_history(git("rev-parse", "HEAD"), tag)
+    with open(os.environ["GITHUB_OUTPUT"], "a") as output:
+        for key, value in settings(tag or "v0.0.0").items():
+            print(f"{key}={value}", file=output)
