@@ -1,11 +1,14 @@
 const std = @import("std");
 const version = @import("build_options").version;
+const add = @import("add.zig");
 const help = @import("help.zig");
 
 const Result = struct {
     status: u8 = 0,
-    message: []const u8,
+    message: []const u8 = "",
+    action: enum { print, add } = .print,
 };
+
 fn versionMessage(comptime tag: []const u8) []const u8 {
     return "homesick " ++ tag ++ "\n";
 }
@@ -15,7 +18,7 @@ fn dispatch(args: []const []const u8) Result {
     const topic = help.lookup(args[0]) orelse
         return .{ .status = 2, .message = "Unknown command. Run 'homesick help' for usage.\n" };
     const invalid: Result = .{ .status = 2, .message = topic.usage };
-    const unavailable: Result = .{ .status = 1, .message = "Castle commands are unavailable in this development stub.\n" };
+    const unavailable: Result = .{ .status = 1, .message = "This command is not available yet.\n" };
     return switch (topic.command) {
         .version => if (args.len == 1) .{ .message = versionMessage(version) } else invalid,
         .help => switch (args.len) {
@@ -26,20 +29,30 @@ fn dispatch(args: []const []const u8) Result {
                 .{ .status = 2, .message = "Unknown help topic. Run 'homesick help' to list commands.\n" },
             else => invalid,
         },
-        .add => if (args.len == 2 or args.len == 3) unavailable else invalid,
+        .add => if (args.len == 2 or args.len == 3) .{ .action = .add } else invalid,
         .link, .unlink, .update => if (args.len == 2) unavailable else invalid,
     };
 }
 
 pub fn main(init: std.process.Init) !u8 {
     const argv = try init.minimal.args.toSlice(init.arena.allocator());
-    const result = dispatch(argv[1..]);
+    var result = dispatch(argv[1..]);
+    if (result.action == .add) {
+        add.run(init, argv[2], if (argv.len == 4) argv[3] else null) catch |err| {
+            result = .{ .status = 1, .message = add.diagnostic(err) };
+        };
+    }
     const output: std.Io.File = if (result.status == 0) .stdout() else .stderr();
     try output.writeStreamingAll(init.io, result.message);
     return result.status;
 }
 
 // LCOV_EXCL_START
+test {
+    _ = add;
+    _ = @import("castle.zig");
+}
+
 test "overview lists each primary command once and labels aliases" {
     const result = dispatch(&.{"help"});
     try std.testing.expectEqual(0, result.status);
@@ -47,7 +60,7 @@ test "overview lists each primary command once and labels aliases" {
         try std.testing.expectEqual(1, std.mem.count(u8, result.message, "\n  " ++ name ++ " "));
     }
     try std.testing.expectEqual(6, std.mem.count(u8, result.message, "\n  "));
-    try std.testing.expectEqual(4, std.mem.count(u8, result.message, "[planned]"));
+    try std.testing.expectEqual(3, std.mem.count(u8, result.message, "[planned]"));
     try std.testing.expectEqual(1, std.mem.count(u8, result.message, "(alias clone)"));
     try std.testing.expectEqual(1, std.mem.count(u8, result.message, "(alias pull)"));
 }
@@ -63,6 +76,7 @@ test "every topic explains usage, flags and an example" {
 }
 
 fn expectSameResult(expected: Result, actual: Result) !void {
+    try std.testing.expectEqual(expected.action, actual.action);
     try std.testing.expectEqual(expected.status, actual.status);
     try std.testing.expectEqualStrings(expected.message, actual.message);
 }
@@ -103,11 +117,15 @@ test "version rejects flags and positional arguments with usage" {
     }
 }
 
-test "valid castle invocations are recognized but unavailable" {
-    for ([_][]const u8{ "add", "link", "unlink", "update" }) |name| {
+test "planned castle commands are unavailable" {
+    for ([_][]const u8{ "link", "unlink", "update" }) |name| {
         try std.testing.expectEqual(1, dispatch(&.{ name, "example" }).status);
     }
-    try std.testing.expectEqual(1, dispatch(&.{ "add", "repo", "example" }).status);
+}
+
+test "add accepts an optional castle name" {
+    try std.testing.expect(dispatch(&.{ "add", "repo" }).action == .add);
+    try std.testing.expect(dispatch(&.{ "add", "repo", "example" }).action == .add);
 }
 
 test "missing, unknown and malformed commands return usage errors" {

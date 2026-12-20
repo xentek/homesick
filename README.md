@@ -3,8 +3,9 @@
 Homesick is a small Zig CLI for managing dotfiles. Each dotfiles repository is
 called a *castle* and lives under `~/.homesick/repos`.
 
-**Homesick is in development.** You can check the version and view the
-command list. Castle commands exit with an error and leave your files alone.
+**Homesick is in development.** The development build can add castles,
+show command help and print the installed version. Linking, unlinking and
+updating are still planned.
 If you use Ruby Homesick, keep it installed and run this build by its full
 path to avoid shadowing your existing command.
 
@@ -83,8 +84,8 @@ Include `$HOME/.local/bin` in your `PATH` to run `homesick` from any directory.
 
 ## Get help
 
-Run `homesick help` to see the command list. In the development build,
-give a command name to see its usage, examples, flags and common errors.
+Run `homesick help` to see the command list. Give a command
+name to see its usage, examples, flags and common errors.
 
 ```sh
 homesick help
@@ -92,10 +93,35 @@ homesick help add
 homesick help update
 ```
 
-The development build accepts `clone` as an alias for `add` and `pull` as an
+Homesick accepts `clone` as an alias for `add` and `pull` as an
 alias for `update`. Both spellings use the same arguments and help page.
 For example, `homesick help clone` shows the `add` page. The v0.1.0 release
 and earlier support only the help overview.
+
+## Add a castle
+
+The development build supports `homesick add <git-repo> [castle]`. In
+v0.2.0 and earlier this command is unavailable. Install Git on your PATH
+and set `HOME` to an absolute directory. Homesick uses your existing Git
+authentication and transport settings.
+
+```sh
+homesick add https://github.com/example/dotfiles.git
+homesick add ../dotfiles.git work
+```
+
+The first example uses Git's default name and creates
+`~/.homesick/repos/dotfiles`. The second resolves the local path from
+the directory where you ran Homesick and stores the checkout in
+`~/.homesick/repos/work`. The alias `homesick clone` takes the same arguments.
+
+Choose a single directory name without a leading dash. The names `.`, `..`
+and `.git` are reserved. Homesick refuses existing destinations, even empty
+directories and symlinks. It also refuses symlinks at `~/.homesick` or
+`~/.homesick/repos`.
+
+Adding a castle leaves its `.homesickrc` untouched and creates no links.
+Linking the contents of the castle's `home/` will be a separate step.
 
 ## Planned commands
 
@@ -103,7 +129,6 @@ Commands marked `[planned]` exit with an error without changing any files.
 
 | Command | Purpose |
 | --- | --- |
-| `homesick add <git-repo> [castle]` | Clone a repository using Git's default name or a name you choose. |
 | `homesick link <castle>` | Link entries from the castle's `home/` into your home directory, prompting on conflicts. |
 | `homesick unlink <castle>` | Remove links belonging to the castle. |
 | `homesick update <castle>` | Fast-forward a clean castle with no local commits ahead of its upstream. |
@@ -119,8 +144,8 @@ zig fmt --check build.zig src
 zig build test
 ```
 
-The test step runs Zig unit tests and a shell smoke test with a disposable
-home directory. Release builds take the annotated tag as a build option,
+The test step requires Git. It runs Zig unit tests and CLI tests using
+disposable homes and local repositories. Release builds take the annotated tag as a build option,
 for example `zig build -Doptimize=ReleaseFast -Dtag=v0.0.0`.
 
 See [Contributing](CONTRIBUTING.md) for the PR workflow, local CI checks

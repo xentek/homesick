@@ -32,13 +32,13 @@ const entries = [_]Entry{
         .command = .add,
         .args = " <git-repo> [castle]",
         .alias = "clone",
-        .planned = true,
         .summary = "Clone a dotfiles repository",
         .description =
-        \\Give a Git URL or local repository path. Git will clone it into
-        \\~/.homesick/repos using its usual directory name unless you supply
-        \\a castle name. An inaccessible repository or nonempty destination
-        \\can prevent cloning. Run homesick link separately to create links.
+        \\Give a Git URL or local path. Homesick uses Git on PATH to clone into
+        \\~/.homesick/repos. Omit the castle name to let Git choose it, or
+        \\provide one directory name. Existing destinations are never replaced.
+        \\Check your Git access if cloning fails. Adding a castle does not run
+        \\.homesickrc or link files. Linking is a separate planned command.
         ,
         .example = "add https://github.com/example/dotfiles.git work",
     },
