@@ -1,0 +1,130 @@
+const std = @import("std");
+
+pub const Command = enum { add, link, unlink, update, version, help };
+
+const Entry = struct {
+    command: Command,
+    args: []const u8 = "",
+    alias: ?[]const u8 = null,
+    planned: bool = false,
+    summary: []const u8,
+    description: []const u8,
+    example: []const u8,
+
+    fn syntax(comptime self: Entry) []const u8 {
+        return @tagName(self.command) ++ self.args;
+    }
+
+    fn usage(comptime self: Entry) []const u8 {
+        return "Usage: homesick " ++ self.syntax() ++ "\n";
+    }
+
+    fn detail(comptime self: Entry) []const u8 {
+        const alias = if (self.alias) |name| "Alias: " ++ name ++ "\n" else "";
+        const status = if (self.planned) "Planned command. This build exits with an error without making changes.\n\n" else "";
+        return self.usage() ++ alias ++ "Flags: none\n\n" ++ status ++
+            self.description ++ "\n\nExample: homesick " ++ self.example ++ "\n";
+    }
+};
+
+const entries = [_]Entry{
+    .{
+        .command = .add,
+        .args = " <git-repo> [castle]",
+        .alias = "clone",
+        .planned = true,
+        .summary = "Clone a dotfiles repository",
+        .description =
+        \\Give a Git URL or local repository path. Git will clone it into
+        \\~/.homesick/repos using its usual directory name unless you supply
+        \\a castle name. An inaccessible repository or nonempty destination
+        \\can prevent cloning. Run homesick link separately to create links.
+        ,
+        .example = "add https://github.com/example/dotfiles.git work",
+    },
+    .{
+        .command = .link,
+        .args = " <castle>",
+        .planned = true,
+        .summary = "Link a castle into your home",
+        .description =
+        \\Give the name of an existing castle. Homesick will link entries from
+        \\its home/ directory into your home directory and prompt before
+        \\replacing conflicts. A missing castle or home/ directory stops linking.
+        ,
+        .example = "link work",
+    },
+    .{
+        .command = .unlink,
+        .args = " <castle>",
+        .planned = true,
+        .summary = "Remove a castle's links",
+        .description =
+        \\Give the name of an existing castle. Homesick will remove only links
+        \\that point to the corresponding entries in that castle. Files and the
+        \\castle itself stay in place. A missing castle prevents link discovery.
+        ,
+        .example = "unlink work",
+    },
+    .{
+        .command = .update,
+        .args = " <castle>",
+        .alias = "pull",
+        .planned = true,
+        .summary = "Fast-forward a clean castle",
+        .description =
+        \\Give the name of an existing castle. Homesick will fetch its tracked
+        \\branch from origin and fast-forward the checkout without relinking.
+        \\Uncommitted changes, untracked files or unpushed commits block updates.
+        ,
+        .example = "update work",
+    },
+    .{
+        .command = .version,
+        .summary = "Print the installed version",
+        .description =
+        \\Print the full version tag built into this executable. This works
+        \\offline and leaves your files untouched. Extra arguments are rejected.
+        ,
+        .example = "version",
+    },
+    .{
+        .command = .help,
+        .args = " [command]",
+        .summary = "List commands or explain one",
+        .description =
+        \\Omit the command to list all commands or give one name or alias for
+        \\details. Help reads no castles and changes no files. Unknown names
+        \\and extra arguments produce a usage error.
+        ,
+        .example = "help add",
+    },
+};
+
+pub const overview = blk: {
+    @setEvalBranchQuota(20000);
+    var text: []const u8 = "Usage: homesick <command>\n\n";
+    for (entries) |entry| {
+        const alias = if (entry.alias) |name| " (alias " ++ name ++ ")" else "";
+        const status = if (entry.planned) " [planned]" else "";
+        text = text ++ std.fmt.comptimePrint("  {s:<25} {s}{s}{s}\n", .{ entry.syntax(), entry.summary, alias, status });
+    }
+    break :blk text ++ "\nRun 'homesick help <command>' for details. Planned commands are unavailable.\n";
+};
+
+const Topic = struct {
+    command: Command,
+    usage: []const u8,
+    detail: []const u8,
+};
+
+pub fn lookup(name: []const u8) ?Topic {
+    inline for (entries) |entry| {
+        if (std.mem.eql(u8, name, @tagName(entry.command)) or
+            (entry.alias != null and std.mem.eql(u8, name, entry.alias.?)))
+        {
+            return comptime Topic{ .command = entry.command, .usage = entry.usage(), .detail = entry.detail() };
+        }
+    }
+    return null;
+}

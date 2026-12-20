@@ -37,8 +37,12 @@ cp "$binary" "$tmp/homesick"
     unset HOME KCOV_DIR
     binary=./homesick
     check 0 version
+    cmp "$tmp/expected" "$tmp/out"
+    check 0 help
+    for topic in add clone link unlink update pull version help; do
+        check 0 help "$topic"
+    done
 )
-cmp "$tmp/expected" "$tmp/out"
 for arg in extra --help; do
     check 2 version "$arg"
     printf 'Usage: homesick version\n' | cmp - "$tmp/err"
@@ -46,9 +50,15 @@ done
 check 0 help
 grep -q 'Usage: homesick' "$tmp/out"
 check 2
+check 2 help unknown
+grep -q 'homesick help' "$tmp/err"
+check 2 help add extra
+grep -q 'Usage: homesick help' "$tmp/err"
 check 2 unknown
 check 2 link
+check 1 add example.git example
 check 1 clone example.git example
+check 1 pull example
 for command in link unlink update; do
     check 1 "$command" example
 done

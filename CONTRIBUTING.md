@@ -4,7 +4,7 @@
 
 1. Start from an issue and create a branch. For v0.0.0, branch from and open
    PRs into `release/v0.0.0`. After the first release, use `main`.
-2. Use `feat: add clone`, `fix: preserve existing links` or
+2. Use `feat: implement add`, `fix: preserve existing links` or
    `chore: update tooling` as examples for every commit subject and PR title.
    Rebase to refresh your branch. Avoid merge commits.
 3. Add Zig unit tests for changed behavior. Use disposable homes and local
@@ -20,7 +20,7 @@
 
 Wait for the push workflow on main to pass. Start with `v0.0.0`. After that,
 choose a new SemVer tag for each squash commit. Use a patch increment for
-fixes and a minor increment for new features during 0.x development. Use
+fixes and a minor increment for each completed command during 0.x development. Use
 `-rc.1` for a candidate or `+build.2` for build metadata. Only a plain
 `vX.Y.Z` becomes Latest. A prerelease suffix also sets the GitHub prerelease
 flag. Metadata alone leaves that flag off.
