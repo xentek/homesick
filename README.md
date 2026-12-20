@@ -11,7 +11,7 @@ path to avoid shadowing your existing command.
 ## Install or upgrade
 
 Choose the [latest stable release](https://github.com/xentek/homesick/releases/latest).
-Until the first release is published, [build from source](#build-and-try-it).
+You can also [build from source](#build-and-try-it).
 The [full releases page](https://github.com/xentek/homesick/releases) includes
 release candidates and builds with metadata.
 
@@ -48,6 +48,17 @@ homesick version
 ```
 
 Add the export to your shell profile to keep it across sessions.
+
+## Check the installed version
+
+```console
+$ homesick version
+homesick v0.0.0
+```
+
+The command prints the full tag embedded at build time, including any
+prerelease or build suffix such as `v1.2.3-rc.1+build.2`. It works offline
+without Git, a checkout or `HOME`. It takes no arguments or flags.
 
 ## Build and try it
 

@@ -21,21 +21,24 @@ const Result = struct {
 };
 const invalid: Result = .{ .status = 2, .message = "Invalid arguments. Run 'homesick help' for usage.\n" };
 
+fn versionMessage(comptime tag: []const u8) []const u8 {
+    return "homesick " ++ tag ++ "\n";
+}
+
 fn dispatch(args: []const []const u8) Result {
     if (args.len == 0) return .{ .status = 2, .message = usage };
     const command = std.meta.stringToEnum(Command, args[0]) orelse
         return .{ .status = 2, .message = "Unknown command. Run 'homesick help' for usage.\n" };
 
-    const valid = switch (command) {
-        .version, .help => args.len == 1,
-        .clone => args.len == 2 or args.len == 3,
-        .link, .unlink, .update => args.len == 2,
-    };
-    if (!valid) return invalid;
+    const unavailable: Result = .{ .status = 1, .message = "Castle commands are unavailable in this development stub.\n" };
     return switch (command) {
-        .help => .{ .message = usage },
-        .version => .{ .message = "homesick " ++ version ++ "\n" },
-        else => .{ .status = 1, .message = "Castle commands are unavailable in this development stub.\n" },
+        .version => if (args.len == 1)
+            .{ .message = versionMessage(version) }
+        else
+            .{ .status = 2, .message = "Usage: homesick version\n" },
+        .help => if (args.len == 1) .{ .message = usage } else invalid,
+        .clone => if (args.len == 2 or args.len == 3) unavailable else invalid,
+        .link, .unlink, .update => if (args.len == 2) unavailable else invalid,
     };
 }
 
@@ -48,16 +51,29 @@ pub fn main(init: std.process.Init) !u8 {
 }
 
 // LCOV_EXCL_START
-test "help lists every command and version uses the build tag" {
+test "help lists every command" {
     const help = dispatch(&.{"help"});
     try std.testing.expectEqual(0, help.status);
     inline for (@typeInfo(Command).@"enum".field_names) |name| {
         try std.testing.expect(std.mem.indexOf(u8, help.message, "  " ++ name ++ " ") != null);
     }
+}
+
+test "version prints the full build tag on one line" {
     const result = dispatch(&.{"version"});
     try std.testing.expectEqual(0, result.status);
     try std.testing.expect(std.mem.startsWith(u8, result.message, "homesick v"));
     try std.testing.expectEqualStrings("homesick " ++ version ++ "\n", result.message);
+    try std.testing.expectEqualStrings("homesick v0.0.0\n", versionMessage("v0.0.0"));
+    try std.testing.expectEqualStrings("homesick v1.2.3-rc.1+build.2\n", versionMessage("v1.2.3-rc.1+build.2"));
+}
+
+test "version rejects flags and positional arguments with usage" {
+    for ([_][]const u8{ "extra", "--help", "-v" }) |arg| {
+        const result = dispatch(&.{ "version", arg });
+        try std.testing.expectEqual(2, result.status);
+        try std.testing.expectEqualStrings("Usage: homesick version\n", result.message);
+    }
 }
 
 test "valid castle invocations are recognized but unavailable" {
@@ -73,9 +89,7 @@ test "missing, unknown and malformed commands return usage errors" {
     for ([_][]const u8{ "clone", "link", "unlink", "update" }) |name| {
         try std.testing.expectEqual(2, dispatch(&.{name}).status);
     }
-    for ([_][]const u8{ "help", "version" }) |name| {
-        try std.testing.expectEqual(2, dispatch(&.{ name, "extra" }).status);
-    }
+    try std.testing.expectEqual(2, dispatch(&.{ "help", "extra" }).status);
     try std.testing.expectEqual(2, dispatch(&.{ "clone", "repo", "name", "extra" }).status);
     try std.testing.expectEqual(2, dispatch(&.{ "link", "name", "extra" }).status);
 }
