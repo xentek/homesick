@@ -1,0 +1,51 @@
+name: CI
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited, ready_for_review]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Check PR title and commit subjects
+        if: github.event_name == 'pull_request'
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: bash tests/subjects.sh "$TITLE" "$BASE" "$HEAD"
+
+      - name: Install Zig and kcov
+        run: |
+          version=$(cat .zigversion)
+          archive="zig-x86_64-linux-$version.tar.xz"
+          curl --fail --location --retry 3 "https://ziglang.org/download/$version/$archive" -o "$RUNNER_TEMP/zig.tar.xz"
+          echo "3581863e3cbcfd0fce0efc682ce7e9e93da96668a977791d356a26d2a7e9b17a  $RUNNER_TEMP/zig.tar.xz" | sha256sum --check
+          tar -xf "$RUNNER_TEMP/zig.tar.xz" -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/zig-x86_64-linux-$version" >> "$GITHUB_PATH"
+          sudo apt-get update
+          sudo apt-get install -y kcov
+
+      - name: Check formatting and build
+        run: |
+          test "$(zig version)" = "$(cat .zigversion)"
+          zig fmt --check build.zig src
+          zig build
+
+      - name: Run unit and CLI smoke tests
+        run: zig build test --summary all
+
+      - name: Measure application line coverage
+        run: zig build test -Dcoverage=true --summary all

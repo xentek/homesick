@@ -47,6 +47,7 @@ pub fn main(init: std.process.Init) !u8 {
     return result.status;
 }
 
+// LCOV_EXCL_START
 test "help lists every command and version uses the build tag" {
     const help = dispatch(&.{"help"});
     try std.testing.expectEqual(0, help.status);
@@ -78,3 +79,4 @@ test "missing, unknown and malformed commands return usage errors" {
     try std.testing.expectEqual(2, dispatch(&.{ "clone", "repo", "name", "extra" }).status);
     try std.testing.expectEqual(2, dispatch(&.{ "link", "name", "extra" }).status);
 }
+// LCOV_EXCL_STOP

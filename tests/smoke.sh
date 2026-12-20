@@ -11,7 +11,11 @@ check() {
     expected=$1
     shift
     status=0
-    PATH=/nonexistent "$binary" "$@" >"$tmp/out" 2>"$tmp/err" || status=$?
+    set -- "$binary" "$@"
+    if test -n "${KCOV_DIR:-}"; then
+        set -- "$(command -v kcov)" --include-path="$PWD/src" --exclude-region=LCOV_EXCL_START:LCOV_EXCL_STOP "$KCOV_DIR" "$@"
+    fi
+    PATH=/nonexistent "$@" >"$tmp/out" 2>"$tmp/err" || status=$?
     test "$status" -eq "$expected"
     if test "$expected" -eq 0; then
         test ! -s "$tmp/err"

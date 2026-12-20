@@ -53,6 +53,9 @@ The test step runs Zig unit tests and a shell smoke test with a disposable
 home directory. Release builds take the annotated tag as a build option,
 for example `zig build -Doptimize=ReleaseFast -Dtag=v0.0.0`.
 
+See [Contributing](CONTRIBUTING.md) for the PR workflow, local CI checks
+and Linux line coverage instructions. The coverage target is at least 70%.
+
 ## License
 
 [MIT](LICENSE)
