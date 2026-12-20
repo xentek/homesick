@@ -13,8 +13,11 @@ TARGET = 70
 def read_report(path):
     lines = set()
     covered = set()
-    for source in ET.parse(path).iter("class"):
-        file = Path(source.attrib["filename"]).resolve().relative_to(ROOT)
+    report = ET.parse(path)
+    # kcov uses absolute filenames for one file and source-relative paths for several.
+    base = Path(report.findtext("sources/source") or ROOT)
+    for source in report.iter("class"):
+        file = (base / source.attrib["filename"]).resolve().relative_to(ROOT)
         if file.parts[0] != "src" or file.suffix != ".zig":
             continue
         for line in source.findall("lines/line"):

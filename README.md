@@ -3,7 +3,7 @@
 Homesick is a small Zig CLI for managing dotfiles. Each dotfiles repository is
 called a *castle* and lives under `~/.homesick/repos`.
 
-**v0.0.0 is a development stub.** You can check the version and view the
+**Homesick is in development.** You can check the version and view the
 command list. Castle commands exit with an error and leave your files alone.
 If you use Ruby Homesick, keep it installed and run this build by its full
 path to avoid shadowing your existing command.
@@ -81,11 +81,29 @@ cp -i zig-out/bin/homesick "$HOME/.local/bin/homesick"
 
 Include `$HOME/.local/bin` in your `PATH` to run `homesick` from any directory.
 
+## Get help
+
+Run `homesick help` to see the command list. In the development build,
+give a command name to see its usage, examples, flags and common errors.
+
+```sh
+homesick help
+homesick help add
+homesick help update
+```
+
+The development build accepts `clone` as an alias for `add` and `pull` as an
+alias for `update`. Both spellings use the same arguments and help page.
+For example, `homesick help clone` shows the `add` page. The v0.1.0 release
+and earlier support only the help overview.
+
 ## Planned commands
+
+Commands marked `[planned]` exit with an error without changing any files.
 
 | Command | Purpose |
 | --- | --- |
-| `homesick clone <git-repo> [castle]` | Clone a repository using Git's default name or a name you choose. |
+| `homesick add <git-repo> [castle]` | Clone a repository using Git's default name or a name you choose. |
 | `homesick link <castle>` | Link entries from the castle's `home/` into your home directory, prompting on conflicts. |
 | `homesick unlink <castle>` | Remove links belonging to the castle. |
 | `homesick update <castle>` | Fast-forward a clean castle with no local commits ahead of its upstream. |
