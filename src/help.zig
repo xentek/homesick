@@ -2,6 +2,12 @@ const std = @import("std");
 
 pub const Command = enum { add, link, unlink, update, version, help };
 
+const quiet = "-q, --quiet suppress routine messages, keeping requested output and warnings.";
+const preview = "-d, --dry-run preview without changes or remote access.";
+const conflicts = "-f, --force replace conflicts without prompting (including directory contents).\n" ++
+    "-s, --skip keep conflicts. --no-skip cancels skip. Force and skip cannot both be active.";
+const placement = "Put flags before or after the command or its arguments. Use -- to end flags.";
+
 const Entry = struct {
     command: Command,
     args: []const u8 = "",
@@ -20,7 +26,12 @@ const Entry = struct {
 
     fn detail(comptime self: Entry) []const u8 {
         const alias = if (self.alias) |name| "Alias: " ++ name ++ "\n" else "";
-        return self.usage() ++ alias ++ "Flags: none\n\n" ++
+        const flags = switch (self.command) {
+            .help, .version => quiet,
+            .link => quiet ++ "\n" ++ preview ++ "\n" ++ conflicts,
+            else => quiet ++ "\n" ++ preview,
+        };
+        return self.usage() ++ alias ++ "Flags: " ++ flags ++ "\n" ++ placement ++ "\n\n" ++
             self.description ++ "\n\nExample: homezick " ++ self.example ++ "\n";
     }
 };
@@ -116,7 +127,9 @@ pub const overview = blk: {
         const alias = if (entry.alias) |name| " (alias " ++ name ++ ")" else "";
         text = text ++ std.fmt.comptimePrint("  {s:<25} {s}{s}\n", .{ entry.syntax(), entry.summary, alias });
     }
-    break :blk text ++ "\nRun 'homezick help <command>' for details.\n";
+    break :blk text ++ "\n" ++ placement ++ "\n" ++ quiet ++ "\n" ++
+        "Castle commands: " ++ preview ++ "\nLink only: " ++ conflicts ++
+        "\n-v and --version are deprecated. Use 'homezick version'.\nRun 'homezick help <command>' for details.\n";
 };
 
 const Topic = struct {

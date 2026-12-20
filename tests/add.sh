@@ -22,7 +22,7 @@ git clone -q --bare seed 'my dots.git'
 run() {
     set -- "$binary" "$@"
     if test -n "${KCOV_DIR:-}"; then
-        set -- kcov --include-path="$src" --exclude-region=LCOV_EXCL_START:LCOV_EXCL_STOP "$KCOV_DIR" "$@"
+        set -- kcov --skip-solibs --include-path="$src" --exclude-region=LCOV_EXCL_START:LCOV_EXCL_STOP "$KCOV_DIR" "$@"
     fi
     "$@"
 }
@@ -60,7 +60,9 @@ for command in add clone; do
     reject "$command" 'my dots.git'
     grep -q keep "$repos/my dots/home/.example"
     reject "$command" './missing.git' broken
-    run "$command" "file://$tmp/seed" from-url
+    run "$command" "file://$tmp/seed" from-url --quiet >out 2>err
+    test ! -s out
+    test ! -s err
     cmp seed/home/.example "$repos/from-url/home/.example"
     test ! -e "$repos/broken"
     legacy=$HOME/.homesick/repos

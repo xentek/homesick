@@ -4,6 +4,7 @@ const add = @import("add.zig");
 const link = @import("link.zig");
 const update = @import("update.zig");
 const help = @import("help.zig");
+const options = @import("options.zig");
 
 const Result = struct {
     status: u8 = 0,
@@ -15,11 +16,22 @@ fn versionMessage(comptime tag: []const u8) []const u8 {
     return "homezick " ++ tag ++ "\n";
 }
 
-fn dispatch(args: []const []const u8) Result {
+fn dispatch(raw: []const []const u8) Result {
+    return dispatchParsed(options.parse(raw));
+}
+
+fn dispatchParsed(parsed: options.Parsed) Result {
+    if (parsed.problem) |message| return .{ .status = 2, .message = message };
+    if (parsed.version_flag) return .{ .message = versionMessage(version) };
+    const args = parsed.positional[0..parsed.count];
+    const opts = parsed.options;
     if (args.len == 0) return .{ .status = 2, .message = help.overview };
     const topic = help.lookup(args[0]) orelse
         return .{ .status = 2, .message = "Unknown command. Run 'homezick help' for usage.\n" };
     const invalid: Result = .{ .status = 2, .message = topic.usage };
+    if (opts.conflict_option and topic.command != .link)
+        return .{ .status = 2, .message = "--force, --skip and --no-skip are only supported by link.\n" };
+    if (opts.dry_run and (topic.command == .version or topic.command == .help)) return invalid;
     return switch (topic.command) {
         .version => if (args.len == 1) .{ .message = versionMessage(version) } else invalid,
         .help => switch (args.len) {
@@ -39,22 +51,27 @@ fn dispatch(args: []const []const u8) Result {
 
 pub fn main(init: std.process.Init) !u8 {
     const argv = try init.minimal.args.toSlice(init.arena.allocator());
-    var result = dispatch(argv[1..]);
+    const parsed = options.parse(argv[1..]);
+    const args = parsed.positional[0..parsed.count];
+    const opts = parsed.options;
+    if (parsed.version_flag) std.debug.print("{s} is deprecated and may be removed. Use 'homezick version'.\n", .{argv[1]});
+    var result = dispatchParsed(parsed);
     switch (result.action) {
         .print => {},
-        .add => add.run(init, argv[2], if (argv.len == 4) argv[3] else null) catch |err| {
+        .add => add.run(init, args[1], if (args.len == 3) args[2] else null, opts) catch |err| {
             result = .{ .status = 1, .message = add.diagnostic(err) };
         },
         .update => {
-            result.message = update.run(init, argv[2]) catch |err| {
-                std.debug.print("Cannot update {s}: {s}. Inspect the castle with git status.\n", .{ argv[2], update.diagnostic(err) });
+            result.message = update.run(init, args[1], opts.dry_run) catch |err| {
+                std.debug.print("Cannot update {s}: {s}. Inspect the castle with git status.\n", .{ args[1], update.diagnostic(err) });
                 return 1;
             };
         },
-        .link, .unlink => link.run(init, argv[2], if (result.action == .link) .link else .unlink) catch |err| {
+        .link, .unlink => link.run(init, args[1], if (result.action == .link) .link else .unlink, opts) catch |err| {
             result = .{ .status = 1, .message = link.diagnostic(err) };
         },
     }
+    if (result.action == .update and opts.quiet and !opts.dry_run) return 0;
     const output: std.Io.File = if (result.status == 0) .stdout() else .stderr();
     try output.writeStreamingAll(init.io, result.message);
     return result.status;
@@ -86,7 +103,7 @@ test "every topic explains usage, flags and an example" {
         const result = dispatch(&.{ "help", name });
         try std.testing.expectEqual(0, result.status);
         try std.testing.expect(std.mem.startsWith(u8, result.message, "Usage: homezick " ++ name));
-        try std.testing.expect(std.mem.indexOf(u8, result.message, "Flags: none") != null);
+        try std.testing.expect(std.mem.indexOf(u8, result.message, "Flags:") != null);
         try std.testing.expect(std.mem.indexOf(u8, result.message, "Example: homezick " ++ name) != null);
     }
 }

@@ -65,8 +65,8 @@ class UpdateTests(unittest.TestCase):
                 self.git(c, "ls-files", "--stage", "-z"), self.git(c, "stash", "list"),
                 files, os.readlink(self.home / "file"), os.listdir(self.castle.parent))
 
-    def invoke(self, command="update", name="work"):
-        args = [BINARY, command, name]
+    def invoke(self, command="update", name="work", *flags):
+        args = [BINARY, command, name, *flags]
         if "KCOV_DIR" in self.env:
             args = ["kcov", "--skip-solibs", f"--include-path={SRC}",
                     "--exclude-region=LCOV_EXCL_START:LCOV_EXCL_STOP", self.env["KCOV_DIR"], *args]
@@ -103,6 +103,29 @@ class UpdateTests(unittest.TestCase):
         self.assertEqual(link.read_text(), "updated")
         link.write_text("local")
         self.refuse("changes", both=True)
+
+    def test_preview_leaves_refs_index_objects_and_worktree_unchanged(self):
+        self.push()
+        def snapshot():
+            return {p.relative_to(self.castle): p.read_bytes() for p in self.castle.rglob("*") if p.is_file()}
+
+        before = snapshot()
+        for command in ("update", "pull"):
+            result = self.invoke(command, "work", "--dry-run", "-q")
+            self.assertEqual(result.returncode, 0, result)
+            self.assertIn("offline", result.stdout)
+            self.assertEqual(result.stderr, "")
+            self.assertEqual(snapshot(), before)
+        result = self.invoke("pull", "work", "--quiet")
+        self.assertEqual((result.returncode, result.stdout, result.stderr), (0, "", ""))
+        self.assertTrue((self.castle / "home/new").exists())
+        (self.castle / "home/file").write_text("changed")
+        before = snapshot()
+        for flag, status in (("-d", 1), ("--force", 2)):
+            result = self.invoke("update", "work", "-q", flag)
+            self.assertEqual(result.returncode, status, result)
+            self.assertTrue(result.stderr)
+            self.assertEqual(snapshot(), before)
 
     def test_equal_and_fast_forward(self):
         before = self.snapshot()

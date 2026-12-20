@@ -1,4 +1,5 @@
 const std = @import("std");
+const Options = @import("options.zig").Options;
 const castle = @import("castle.zig");
 const Dir = std.Io.Dir;
 
@@ -20,12 +21,16 @@ fn sourcePath(io: std.Io, arena: std.mem.Allocator, repo: []const u8) ![]const u
     return Dir.path.join(arena, &.{ try std.process.currentPathAlloc(io, arena), repo });
 }
 
-fn cloneArgs(buf: *[5][]const u8, repo: []const u8, name: ?[]const u8) []const []const u8 {
-    buf.* = .{ "git", "clone", "--", repo, name orelse "" };
-    return if (name == null) buf[0..4] else buf;
+fn cloneArgs(buf: *[6][]const u8, quiet: bool, repo: []const u8, name: ?[]const u8) []const []const u8 {
+    if (quiet) {
+        buf.* = .{ "git", "clone", "--quiet", "--", repo, name orelse "" };
+        return buf[0..if (name == null) 5 else 6];
+    }
+    buf.* = .{ "git", "clone", "--", repo, name orelse "", undefined };
+    return buf[0..if (name == null) 4 else 5];
 }
 
-pub fn run(init: std.process.Init, repo: []const u8, name: ?[]const u8) !void {
+pub fn run(init: std.process.Init, repo: []const u8, name: ?[]const u8, opts: Options) !void {
     if (repo.len == 0 or repo[0] == '-') return error.InvalidRepository;
     if (name) |n| if (!castle.validName(n)) return error.InvalidCastle;
     const io = init.io;
@@ -37,6 +42,10 @@ pub fn run(init: std.process.Init, repo: []const u8, name: ?[]const u8) !void {
     const root = try Dir.openDirAbsolute(io, home, .{});
     defer root.close(io);
     if (name) |n| try castle.requireAvailable(io, root, n);
+    if (opts.dry_run) {
+        if (name) |n| return Options.preview(io, arena, "Would clone into ~/.homezick/repos/{s}. Repository access is unverified offline.", .{n});
+        return Options.preview(io, arena, "Would clone under ~/.homezick/repos. Git chooses the name during cloning, so access and collisions are unverified offline.", .{});
+    }
     const repos = try castle.ensureRepos(io, root);
     defer repos.close(io);
 
@@ -50,9 +59,9 @@ pub fn run(init: std.process.Init, repo: []const u8, name: ?[]const u8) !void {
     const stage = try repos.openDir(io, temp, .{ .iterate = true, .follow_symlinks = false });
     defer stage.close(io);
 
-    var args: [5][]const u8 = undefined;
+    var args: [6][]const u8 = undefined;
     var git = std.process.spawn(io, .{
-        .argv = cloneArgs(&args, source, name),
+        .argv = cloneArgs(&args, opts.quiet, source, name),
         .cwd = .{ .dir = stage },
     }) catch return error.GitUnavailable;
     defer git.kill(io);
@@ -88,11 +97,11 @@ test "local paths are relative to the caller and remote URLs pass through" {
 }
 
 test "clone arguments preserve spaces and delimit options" {
-    var buf: [5][]const u8 = undefined;
-    const implicit = cloneArgs(&buf, "/my repo", null);
+    var buf: [6][]const u8 = undefined;
+    const implicit = cloneArgs(&buf, false, "/my repo", null);
     try std.testing.expectEqual(4, implicit.len);
     try std.testing.expectEqualStrings("/my repo", implicit[3]);
-    const args = cloneArgs(&buf, "/my repo", "my castle");
+    const args = cloneArgs(&buf, false, "/my repo", "my castle");
     for (args, [_][]const u8{ "git", "clone", "--", "/my repo", "my castle" }) |actual, expected|
         try std.testing.expectEqualStrings(expected, actual);
 }

@@ -60,7 +60,7 @@ Add the export to your shell profile to keep it across sessions.
 
 Run `homezick version` to print the program name and full tag embedded at
 build time, including any prerelease or build suffix such as `v1.2.3-rc.1+build.2`. It works offline
-without Git, a checkout or `HOME`. It takes no arguments or flags.
+without Git, a checkout or `HOME`. It accepts no positional arguments.
 
 ## Build and try it
 
@@ -97,6 +97,52 @@ homezick help update
 Homezick accepts `clone` as an alias for `add` and `pull` as an
 alias for `update`. Both spellings use the same arguments and help page.
 For example, `homezick help clone` shows the `add` page.
+
+## Runtime options
+
+Place flags before or after the command or its arguments. Write each flag
+separately. Use `--` to end option parsing. Aliases take the same options.
+
+`-q` or `--quiet` hides routine messages. Help, version output, previews,
+prompts, errors and safety warnings remain visible.
+
+Use `-d` or `--dry-run` with `add`, `link`, `unlink` or `update` to print a
+plan without changing files, links or Git state. Previews never prompt.
+
+```sh
+homezick -d add https://github.com/example/dotfiles.git work
+homezick link work --dry-run --force
+homezick --quiet unlink work -d
+homezick update --dry-run work
+```
+
+An add preview checks an explicit destination. Repository access and
+Git's choice of a default name remain unverified until cloning. An update
+preview checks the local checkout and tracking configuration. It cannot
+predict remote changes or guarantee a fast-forward without fetching.
+
+### Link conflicts
+
+By default `link` asks before replacing a conflict. These options apply
+only to `link`.
+
+- `-s` or `--skip` keeps conflicting entries and continues.
+- `--no-skip` cancels an earlier `--skip` and restores prompting.
+- `-f` or `--force` accepts replacements without prompting.
+  **Replacing a directory deletes its contents.** Preview first.
+  Unsafe parents and duplicate castles still stop the command.
+
+Options are processed in order. Leaving force and skip active together
+is a usage error. Unsupported combinations exit with status 2 before
+the command runs.
+
+### Compatibility with older flags
+
+Use `homezick version` for scripts. The standalone `-v` and `--version`
+print the same version but also warn on stderr that they are deprecated.
+Replace `-p` or `--pretend` with `--dry-run`. Homezick rejects those old
+spellings and the removed `--no-pretend`, `--skip-pretend`, `--skip-skip`
+and `--skip-quiet` flags with status 2.
 
 ## Castle locations
 

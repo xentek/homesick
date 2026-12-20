@@ -29,12 +29,14 @@ const Git = struct {
     io: std.Io,
     arena: std.mem.Allocator,
     dir: Dir,
+    offline: bool = false,
 
     // Keep revision and path arguments separate. Git output can contain URLs
     // with credentials, so only return our own diagnostics to the user.
     fn execute(g: Git, args: []const Str) !std.process.RunResult {
         const prefix = [_]Str{ "git", "--no-optional-locks", "--no-replace-objects", "-c", "submodule.recurse=false", "-c", "core.fsmonitor=false" };
-        const argv = try std.mem.concat(g.arena, Str, &.{ &prefix, args });
+        const offline: []const Str = if (g.offline) &.{"--no-lazy-fetch"} else &.{};
+        const argv = try std.mem.concat(g.arena, Str, &.{ &prefix, offline, args });
         return std.process.run(g.arena, g.io, .{ .argv = argv, .cwd = .{ .dir = g.dir } }) catch |err| switch (err) {
             error.FileNotFound => return error.GitUnavailable,
             else => return err,
@@ -158,7 +160,7 @@ const Git = struct {
     }
 };
 
-pub fn run(init: std.process.Init, name: Str) !Str {
+pub fn run(init: std.process.Init, name: Str, dry_run: bool) !Str {
     if (!castle.validName(name)) return error.InvalidCastle;
     const io = init.io;
     const arena = init.arena.allocator();
@@ -171,8 +173,9 @@ pub fn run(init: std.process.Init, name: Str) !Str {
     defer root.close(io);
     const dir = try castle.resolve(io, root, name, .modify);
     defer dir.close(io);
-    const git: Git = .{ .io = io, .arena = arena, .dir = dir };
+    const git: Git = .{ .io = io, .arena = arena, .dir = dir, .offline = dry_run };
     const before = try git.inspect();
+    if (dry_run) return std.fmt.allocPrint(arena, "Would fetch {s} from origin for {s} and fast-forward only if safe. Remote changes cannot be verified offline.\n", .{ before.remote_ref, name });
     const target = try git.fetch(before);
     const decision = try git.compare(before.head, target);
     switch (decision) {
