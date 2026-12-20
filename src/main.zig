@@ -1,6 +1,7 @@
 const std = @import("std");
 const version = @import("build_options").version;
 const add = @import("add.zig");
+const list = @import("list.zig");
 const link = @import("link.zig");
 const update = @import("update.zig");
 const help = @import("help.zig");
@@ -9,7 +10,7 @@ const options = @import("options.zig");
 const Result = struct {
     status: u8 = 0,
     message: []const u8 = "",
-    action: enum { print, add, link, unlink, update } = .print,
+    action: enum { print, add, list, link, unlink, update } = .print,
 };
 
 fn versionMessage(comptime tag: []const u8) []const u8 {
@@ -31,7 +32,7 @@ fn dispatchParsed(parsed: options.Parsed) Result {
     const invalid: Result = .{ .status = 2, .message = topic.usage };
     if (opts.conflict_option and topic.command != .link)
         return .{ .status = 2, .message = "--force, --skip and --no-skip are only supported by link.\n" };
-    if (opts.dry_run and (topic.command == .version or topic.command == .help)) return invalid;
+    if (opts.dry_run and (topic.command == .version or topic.command == .help or topic.command == .list)) return invalid;
     return switch (topic.command) {
         .version => if (args.len == 1) .{ .message = versionMessage(version) } else invalid,
         .help => switch (args.len) {
@@ -43,6 +44,7 @@ fn dispatchParsed(parsed: options.Parsed) Result {
             else => invalid,
         },
         .add => if (args.len == 2 or args.len == 3) .{ .action = .add } else invalid,
+        .list => if (args.len <= 2) .{ .action = .list } else invalid,
         .link => if (args.len == 2) .{ .action = .link } else invalid,
         .unlink => if (args.len == 2) .{ .action = .unlink } else invalid,
         .update => if (args.len == 2) .{ .action = .update } else invalid,
@@ -58,6 +60,12 @@ pub fn main(init: std.process.Init) !u8 {
     var result = dispatchParsed(parsed);
     switch (result.action) {
         .print => {},
+        .list => {
+            result.message = list.run(init, if (args.len == 2) args[1] else null) catch |err| {
+                try std.Io.File.stderr().writeStreamingAll(init.io, list.diagnostic(err));
+                return 1;
+            };
+        },
         .add => add.run(init, args[1], if (args.len == 3) args[2] else null, opts) catch |err| {
             result = .{ .status = 1, .message = add.diagnostic(err) };
         },
@@ -80,6 +88,7 @@ pub fn main(init: std.process.Init) !u8 {
 // LCOV_EXCL_START
 test {
     _ = update;
+    _ = list;
     _ = link;
     _ = add;
     _ = @import("castle.zig");
@@ -92,7 +101,7 @@ test "overview lists each primary command once and labels aliases" {
     inline for (@typeInfo(help.Command).@"enum".field_names) |name| {
         try std.testing.expectEqual(1, std.mem.count(u8, result.message, "\n  " ++ name ++ " "));
     }
-    try std.testing.expectEqual(6, std.mem.count(u8, result.message, "\n  "));
+    try std.testing.expectEqual(7, std.mem.count(u8, result.message, "\n  "));
     try std.testing.expectEqual(0, std.mem.count(u8, result.message, "[planned]"));
     try std.testing.expectEqual(1, std.mem.count(u8, result.message, "(alias clone)"));
     try std.testing.expectEqual(1, std.mem.count(u8, result.message, "(alias pull)"));
@@ -115,7 +124,7 @@ fn expectSameResult(expected: Result, actual: Result) !void {
 }
 
 test "aliases share help, usage errors and dispatch with primary commands" {
-    for ([_][]const u8{ "add", "update" }, [_][]const u8{ "clone", "pull" }) |name, alias| {
+    for ([_][]const u8{ "add", "update", "list" }, [_][]const u8{ "clone", "pull", "show_path" }) |name, alias| {
         try expectSameResult(dispatch(&.{ "help", name }), dispatch(&.{ "help", alias }));
         try expectSameResult(dispatch(&.{name}), dispatch(&.{alias}));
         try expectSameResult(dispatch(&.{ name, "repo" }), dispatch(&.{ alias, "repo" }));
