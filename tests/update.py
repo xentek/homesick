@@ -63,7 +63,7 @@ class UpdateTests(unittest.TestCase):
                                path.read_bytes() if path.is_file() else None)
         return (self.git(c, "rev-parse", "HEAD"), self.git(c, "branch", "--show-current"),
                 self.git(c, "ls-files", "--stage", "-z"), self.git(c, "stash", "list"),
-                files, os.readlink(self.home / "file"), os.listdir(self.home / ".homesick/repos"))
+                files, os.readlink(self.home / "file"), os.listdir(self.castle.parent))
 
     def invoke(self, command="update", name="work"):
         args = [BINARY, command, name]
@@ -82,6 +82,27 @@ class UpdateTests(unittest.TestCase):
             self.assertIn("git status", result.stderr)
             self.assertEqual(self.snapshot(), before)
             self.assertFalse((self.home / "new").is_symlink())
+
+    def test_duplicate_blocks_both_commands(self):
+        self.push()
+        other = self.home / ".homezick/repos/work"
+        other.mkdir(parents=True)
+        self.refuse("duplicate", both=True)
+        self.assertEqual(list(other.iterdir()), [])
+
+    def test_new_store_fast_forward_and_dirty_refusal(self):
+        target = self.home / ".homezick/repos/work"
+        target.parent.mkdir(parents=True)
+        self.castle = self.castle.rename(target)
+        link = self.home / "file"
+        link.unlink()
+        link.symlink_to(target / "home/file")
+        self.push("home/file", "updated")
+        result = self.invoke("pull")
+        self.assertEqual(result.returncode, 0, result)
+        self.assertEqual(link.read_text(), "updated")
+        link.write_text("local")
+        self.refuse("changes", both=True)
 
     def test_equal_and_fast_forward(self):
         before = self.snapshot()

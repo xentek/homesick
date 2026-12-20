@@ -1,6 +1,5 @@
 const std = @import("std");
 const castle = @import("castle.zig");
-const mapping = @import("mapping.zig");
 const Dir = std.Io.Dir;
 const Str = []const u8;
 
@@ -170,7 +169,7 @@ pub fn run(init: std.process.Init, name: Str) !Str {
     }
     const root = try Dir.openDirAbsolute(io, home, .{});
     defer root.close(io);
-    const dir = try mapping.openPath(io, root, try Dir.path.join(arena, &.{ ".homesick/repos", name }), false);
+    const dir = try castle.resolve(io, root, name, .modify);
     defer dir.close(io);
     const git: Git = .{ .io = io, .arena = arena, .dir = dir };
     const before = try git.inspect();
@@ -194,6 +193,7 @@ pub fn run(init: std.process.Init, name: Str) !Str {
 pub fn diagnostic(err: anyerror) Str {
     return switch (err) {
         error.InvalidHome => "set HOME to an absolute directory",
+        error.AmbiguousCastle => "resolve the duplicate castle name first",
         error.InvalidCastle => "invalid castle name",
         error.Inspect => "Git could not verify the index and working files",
         error.GitUnavailable => "Git is unavailable on PATH",

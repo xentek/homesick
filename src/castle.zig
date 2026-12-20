@@ -16,13 +16,54 @@ fn ensureDir(io: std.Io, parent: Dir, name: []const u8) !Dir {
     return parent.openDir(io, name, .{ .follow_symlinks = false });
 }
 
-pub fn ensureRepos(io: std.Io, home: []const u8) !Dir {
-    if (!Dir.path.isAbsolute(home)) return error.InvalidHome;
-    const root = try Dir.openDirAbsolute(io, home, .{});
-    defer root.close(io);
-    const store = try ensureDir(io, root, ".homesick");
+pub const current = ".homezick";
+pub const legacy = ".homesick";
+
+pub fn ensureRepos(io: std.Io, root: Dir) !Dir {
+    const store = try ensureDir(io, root, current);
     defer store.close(io);
     return ensureDir(io, store, "repos");
+}
+
+// Open each component separately. Only absence permits trying another store.
+fn openCastle(io: std.Io, root: Dir, store: []const u8, name: []const u8) !Dir {
+    const options: Dir.OpenOptions = .{ .follow_symlinks = false, .iterate = true };
+    const base = try root.openDir(io, store, options);
+    defer base.close(io);
+    const repos = try base.openDir(io, "repos", options);
+    defer repos.close(io);
+    return repos.openDir(io, name, options);
+}
+
+fn probe(io: std.Io, root: Dir, store: []const u8, name: []const u8) !?Dir {
+    return openCastle(io, root, store, name) catch |err| switch (err) {
+        error.FileNotFound => null,
+        else => return err,
+    };
+}
+
+pub fn resolve(io: std.Io, root: Dir, name: []const u8, intent: enum { read, modify }) !Dir {
+    if (!validName(name)) return error.InvalidCastle;
+    const preferred = try probe(io, root, current, name);
+    errdefer if (preferred) |dir| dir.close(io);
+    const old = try probe(io, root, legacy, name);
+    errdefer if (old) |dir| dir.close(io);
+    if (preferred != null and old != null) {
+        std.debug.print("Castle exists at both ~/.homezick/repos/{s} and ~/.homesick/repos/{s}.\n", .{ name, name });
+        if (intent != .read) return error.AmbiguousCastle;
+        old.?.close(io);
+        return preferred.?;
+    }
+    return preferred orelse old orelse error.FileNotFound;
+}
+
+pub fn requireAvailable(io: std.Io, root: Dir, name: []const u8) !void {
+    const dir = resolve(io, root, name, .modify) catch |err| switch (err) {
+        error.FileNotFound => return,
+        else => return err,
+    };
+    dir.close(io);
+    return error.PathAlreadyExists;
 }
 
 // LCOV_EXCL_START
@@ -31,5 +72,19 @@ test "castle names are single components" {
         try std.testing.expect(!validName(name));
     for ([_][]const u8{ "work", "two words", ".dotfiles", "a..b" }) |name|
         try std.testing.expect(validName(name));
+}
+
+test "duplicate castles prefer the new store for reads and reject writes" {
+    const io = std.testing.io;
+    var tmp = std.testing.tmpDir(.{});
+    defer tmp.cleanup();
+    try requireAvailable(io, tmp.dir, "work");
+    try tmp.dir.createDirPath(io, ".homesick/repos/work");
+    try std.testing.expectError(error.PathAlreadyExists, requireAvailable(io, tmp.dir, "work"));
+    try tmp.dir.createDirPath(io, ".homezick/repos/work/home");
+    const dir = try resolve(io, tmp.dir, "work", .read);
+    defer dir.close(io);
+    try std.testing.expectEqual(.directory, (try dir.statFile(io, "home", .{})).kind);
+    try std.testing.expectError(error.AmbiguousCastle, resolve(io, tmp.dir, "work", .modify));
 }
 // LCOV_EXCL_STOP
