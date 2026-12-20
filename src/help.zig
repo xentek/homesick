@@ -38,19 +38,20 @@ const entries = [_]Entry{
         \\~/.homesick/repos. Omit the castle name to let Git choose it, or
         \\provide one directory name. Existing destinations are never replaced.
         \\Check your Git access if cloning fails. Adding a castle does not run
-        \\.homesickrc or link files. Linking is a separate planned command.
+        \\.homesickrc or link files. Run homesick link separately.
         ,
         .example = "add https://github.com/example/dotfiles.git work",
     },
     .{
         .command = .link,
         .args = " <castle>",
-        .planned = true,
         .summary = "Link a castle into your home",
         .description =
-        \\Give the name of an existing castle. Homesick will link entries from
-        \\its home/ directory into your home directory and prompt before
-        \\replacing conflicts. A missing castle or home/ directory stops linking.
+        \\Link entries from ~/.homesick/repos/<castle>/home into your home.
+        \\Directories link as units. List shared directories in .homesick_subdir
+        \\to link their children instead. Missing or unsafe paths stop linking.
+        \\Correct links stay in place. At a conflict, y replaces the entry,
+        \\including all contents of a directory. Enter skips it and q stops.
         ,
         .example = "link work",
     },
