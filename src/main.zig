@@ -1,6 +1,7 @@
 const std = @import("std");
 const version = @import("build_options").version;
 const add = @import("add.zig");
+const open = @import("open.zig");
 const list = @import("list.zig");
 const link = @import("link.zig");
 const update = @import("update.zig");
@@ -10,7 +11,7 @@ const options = @import("options.zig");
 const Result = struct {
     status: u8 = 0,
     message: []const u8 = "",
-    action: enum { print, add, list, link, unlink, update } = .print,
+    action: enum { print, add, list, open, link, unlink, update } = .print,
 };
 
 fn versionMessage(comptime tag: []const u8) []const u8 {
@@ -45,6 +46,7 @@ fn dispatchParsed(parsed: options.Parsed) Result {
         },
         .add => if (args.len == 2 or args.len == 3) .{ .action = .add } else invalid,
         .list => if (args.len <= 2) .{ .action = .list } else invalid,
+        .open => if (args.len == 2) .{ .action = .open } else invalid,
         .link => if (args.len == 2) .{ .action = .link } else invalid,
         .unlink => if (args.len == 2) .{ .action = .unlink } else invalid,
         .update => if (args.len == 2) .{ .action = .update } else invalid,
@@ -60,6 +62,10 @@ pub fn main(init: std.process.Init) !u8 {
     var result = dispatchParsed(parsed);
     switch (result.action) {
         .print => {},
+        .open => return open.run(init, args[1], opts) catch |err| {
+            try std.Io.File.stderr().writeStreamingAll(init.io, open.diagnostic(err));
+            return 1;
+        },
         .list => {
             result.message = list.run(init, if (args.len == 2) args[1] else null) catch |err| {
                 try std.Io.File.stderr().writeStreamingAll(init.io, list.diagnostic(err));
@@ -88,6 +94,7 @@ pub fn main(init: std.process.Init) !u8 {
 // LCOV_EXCL_START
 test {
     _ = update;
+    _ = open;
     _ = list;
     _ = link;
     _ = add;
@@ -101,7 +108,7 @@ test "overview lists each primary command once and labels aliases" {
     inline for (@typeInfo(help.Command).@"enum".field_names) |name| {
         try std.testing.expectEqual(1, std.mem.count(u8, result.message, "\n  " ++ name ++ " "));
     }
-    try std.testing.expectEqual(7, std.mem.count(u8, result.message, "\n  "));
+    try std.testing.expectEqual(8, std.mem.count(u8, result.message, "\n  "));
     try std.testing.expectEqual(0, std.mem.count(u8, result.message, "[planned]"));
     try std.testing.expectEqual(1, std.mem.count(u8, result.message, "(alias clone)"));
     try std.testing.expectEqual(1, std.mem.count(u8, result.message, "(alias pull)"));
@@ -124,7 +131,7 @@ fn expectSameResult(expected: Result, actual: Result) !void {
 }
 
 test "aliases share help, usage errors and dispatch with primary commands" {
-    for ([_][]const u8{ "add", "update", "list" }, [_][]const u8{ "clone", "pull", "show_path" }) |name, alias| {
+    for ([_][]const u8{ "add", "update", "list", "open" }, [_][]const u8{ "clone", "pull", "show_path", "cd" }) |name, alias| {
         try expectSameResult(dispatch(&.{ "help", name }), dispatch(&.{ "help", alias }));
         try expectSameResult(dispatch(&.{name}), dispatch(&.{alias}));
         try expectSameResult(dispatch(&.{ name, "repo" }), dispatch(&.{ alias, "repo" }));
@@ -174,7 +181,7 @@ test "add accepts an optional castle name" {
 test "missing, unknown and malformed commands return usage errors" {
     try std.testing.expectEqual(2, dispatch(&.{}).status);
     try std.testing.expectEqual(2, dispatch(&.{"unknown"}).status);
-    for ([_][]const u8{ "add", "link", "unlink", "update" }) |name| {
+    for ([_][]const u8{ "add", "open", "link", "unlink", "update" }) |name| {
         try std.testing.expectEqual(2, dispatch(&.{name}).status);
     }
     try std.testing.expectEqual(2, dispatch(&.{ "add", "repo", "name", "extra" }).status);

@@ -94,8 +94,9 @@ homezick help add
 homezick help update
 ```
 
-Homezick accepts `clone` for `add`, `pull` for `update` and `show_path`
-for `list`. Each alias uses the same arguments and help page as its command.
+Homezick accepts `clone` for `add`, `pull` for `update`, `show_path` for
+`list` and `cd` for `open`. Each alias uses the same arguments and help
+page as its command.
 For example, `homezick help clone` shows the `add` page.
 
 ## Runtime options
@@ -106,8 +107,8 @@ separately. Use `--` to end option parsing. Aliases take the same options.
 `-q` or `--quiet` hides routine messages. Help, version output, previews,
 prompts, errors and safety warnings remain visible.
 
-Use `-d` or `--dry-run` with `add`, `link`, `unlink` or `update` to print a
-plan without changing files, links or Git state. Previews never prompt.
+Use `-d` or `--dry-run` with `add`, `open`, `link`, `unlink` or `update` to print
+a plan without changing files, links or Git state. Previews never prompt.
 
 ```sh
 homezick -d add https://github.com/example/dotfiles.git work
@@ -186,6 +187,26 @@ status before changing directories.
 ```sh
 castle=$(homezick list "my work") && cd "$castle"
 ```
+
+## Open a shell in a castle
+
+Run `homezick open work` to start an interactive shell in the root of
+the `work` castle. Type `exit` to return to your original shell.
+`homezick cd work` is an alias for the same command.
+
+```sh
+homezick open --dry-run work
+homezick open work
+```
+
+Set `SHELL` to an absolute executable path such as `/bin/zsh`, without
+arguments. Homezick launches it directly with `-i` and returns its exit
+status. Your normal shell startup settings apply. Homezick ignores
+castle hooks. A dry run prints the shell and directory without starting it.
+
+A child shell cannot change its parent's working directory. To stay
+in your current shell and change directories there, use
+`cd "$(homezick list work)"`.
 
 ## Add a castle
 
