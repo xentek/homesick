@@ -15,13 +15,13 @@ const Entry = struct {
     }
 
     fn usage(comptime self: Entry) []const u8 {
-        return "Usage: homesick " ++ self.syntax() ++ "\n";
+        return "Usage: homezick " ++ self.syntax() ++ "\n";
     }
 
     fn detail(comptime self: Entry) []const u8 {
         const alias = if (self.alias) |name| "Alias: " ++ name ++ "\n" else "";
         return self.usage() ++ alias ++ "Flags: none\n\n" ++
-            self.description ++ "\n\nExample: homesick " ++ self.example ++ "\n";
+            self.description ++ "\n\nExample: homezick " ++ self.example ++ "\n";
     }
 };
 
@@ -32,11 +32,11 @@ const entries = [_]Entry{
         .alias = "clone",
         .summary = "Clone a dotfiles repository",
         .description =
-        \\Give a Git URL or local path. Homesick uses Git on PATH to clone into
+        \\Give a Git URL or local path. Homezick uses Git on PATH to clone into
         \\~/.homesick/repos. Omit the castle name to let Git choose it, or
         \\provide one directory name. Existing destinations are never replaced.
         \\Check your Git access if cloning fails. Adding a castle does not run
-        \\.homesickrc or link files. Run homesick link separately.
+        \\.homesickrc or link files. Run homezick link separately.
         ,
         .example = "add https://github.com/example/dotfiles.git work",
     },
@@ -105,12 +105,12 @@ const entries = [_]Entry{
 
 pub const overview = blk: {
     @setEvalBranchQuota(20000);
-    var text: []const u8 = "Usage: homesick <command>\n\n";
+    var text: []const u8 = "Usage: homezick <command>\n\n";
     for (entries) |entry| {
         const alias = if (entry.alias) |name| " (alias " ++ name ++ ")" else "";
         text = text ++ std.fmt.comptimePrint("  {s:<25} {s}{s}\n", .{ entry.syntax(), entry.summary, alias });
     }
-    break :blk text ++ "\nRun 'homesick help <command>' for details.\n";
+    break :blk text ++ "\nRun 'homezick help <command>' for details.\n";
 };
 
 const Topic = struct {

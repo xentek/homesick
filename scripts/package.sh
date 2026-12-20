@@ -10,7 +10,7 @@ trap 'rm -rf "$work"' EXIT
 for os in linux macos; do
     for arch in x86_64 aarch64; do
         zig build --prefix "$work" -Doptimize=ReleaseFast -Dtarget="$arch-$os" -Dtag="$tag"
-        tar -czf "$out/homesick-$tag-$os-${arch/aarch64/arm64}.tar.gz" -C "$work/bin" homesick
+        tar -czf "$out/homezick-$tag-$os-${arch/aarch64/arm64}.tar.gz" -C "$work/bin" homezick
     done
 done
 cd "$out"

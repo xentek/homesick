@@ -27,15 +27,15 @@ check() {
 }
 
 check 0 version
-printf 'homesick %s\n' "$version" >"$tmp/expected"
+printf 'homezick %s\n' "$version" >"$tmp/expected"
 cmp "$tmp/expected" "$tmp/out"
 
 # Exercise the installed binary outside the checkout without HOME or Git.
-cp "$binary" "$tmp/homesick"
+cp "$binary" "$tmp/homezick"
 (
     cd "$tmp"
     unset HOME KCOV_DIR
-    binary=./homesick
+    binary=./homezick
     check 0 version
     cmp "$tmp/expected" "$tmp/out"
     check 0 help
@@ -45,15 +45,15 @@ cp "$binary" "$tmp/homesick"
 )
 for arg in extra --help; do
     check 2 version "$arg"
-    printf 'Usage: homesick version\n' | cmp - "$tmp/err"
+    printf 'Usage: homezick version\n' | cmp - "$tmp/err"
 done
 check 0 help
-grep -q 'Usage: homesick' "$tmp/out"
+grep -q 'Usage: homezick' "$tmp/out"
 check 2
 check 2 help unknown
-grep -q 'homesick help' "$tmp/err"
+grep -q 'homezick help' "$tmp/err"
 check 2 help add extra
-grep -q 'Usage: homesick help' "$tmp/err"
+grep -q 'Usage: homezick help' "$tmp/err"
 check 2 unknown
 check 2 link
 check 1 pull example
