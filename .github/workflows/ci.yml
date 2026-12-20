@@ -141,7 +141,7 @@ jobs:
           if [[ $LATEST == false ]]; then
             expected_latest=$(gh api "repos/$GH_REPO/releases/latest" --jq .tag_name)
           fi
-          gh release create "$TAG" --verify-tag --title "Homesick $TAG" --generate-notes --notes "$notes" \
+          gh release create "$TAG" --verify-tag --title "Homezick $TAG" --generate-notes --notes "$notes" \
             --latest="$LATEST" --prerelease="$PRERELEASE" SHA256SUMS *.tar.gz
           test "$(gh api "repos/$GH_REPO/releases/latest" --jq .tag_name)" = "$expected_latest"
           gh release download "$TAG" --dir downloaded

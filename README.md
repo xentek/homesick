@@ -1,65 +1,64 @@
-# Homesick
+# Homezick
 
-Homesick is a small Zig CLI for managing dotfiles. Each dotfiles repository is
-called a *castle* and lives under `~/.homesick/repos`.
+Homezick (pronounced “homesick”) is a small Zig CLI for managing dotfiles.
+Each dotfiles repository is called a *castle* and lives under `~/.homesick/repos`.
 
-**Homesick is in development.** Add a castle, link its dotfiles into your
+**Homezick is in development.** Add a castle, link its dotfiles into your
 home directory and update it from Git. You can unlink it later without
 removing the repository.
 
-If you use Ruby Homesick, keep it installed and run this build by its full
-path to avoid shadowing your existing command.
+You can install `homezick` alongside Ruby Homesick. Both use the same
+castle directory. No migration is needed.
 
 ## Install or upgrade
 
-Choose the [latest stable release](https://github.com/xentek/homesick/releases/latest).
+Choose the [latest stable release](https://github.com/xentek/homezick/releases/latest).
 You can also [build from source](#build-and-try-it).
-The [full releases page](https://github.com/xentek/homesick/releases) includes
+The [full releases page](https://github.com/xentek/homezick/releases) includes
 release candidates and builds with metadata.
 
+Releases through [v0.6.0](https://github.com/xentek/homezick/releases/tag/v0.6.0)
+use the old archive prefix and executable name `homesick`. If you only see
+those archives, build from source for the renamed command.
+
 Download `SHA256SUMS` and the matching archive into an empty directory.
-Replace `v0.0.0` with the release tag when installing a newer version.
+In the table, `<tag>` includes the leading `v` and any version suffix.
 
 | System | `uname -m` | Archive |
 | --- | --- | --- |
-| Linux | `x86_64` | `homesick-v0.0.0-linux-x86_64.tar.gz` |
-| Linux | `aarch64` | `homesick-v0.0.0-linux-arm64.tar.gz` |
-| macOS Intel | `x86_64` | `homesick-v0.0.0-macos-x86_64.tar.gz` |
-| macOS Apple silicon | `arm64` | `homesick-v0.0.0-macos-arm64.tar.gz` |
+| Linux | `x86_64` | `homezick-<tag>-linux-x86_64.tar.gz` |
+| Linux | `aarch64` | `homezick-<tag>-linux-arm64.tar.gz` |
+| macOS Intel | `x86_64` | `homezick-<tag>-macos-x86_64.tar.gz` |
+| macOS Apple silicon | `arm64` | `homezick-<tag>-macos-arm64.tar.gz` |
 
-Set `archive` to your filename. Verify the checksum before extracting.
-The following example uses Linux x86_64. On macOS, use `shasum -a 256 -c`
+Verify the checksum before extracting. The commands below expect one
+archive in the directory. On macOS, use `shasum -a 256 -c`
 in place of `sha256sum -c`.
 
 ```sh
-archive=homesick-v0.0.0-linux-x86_64.tar.gz
+archive=$(echo homezick-v*.tar.gz)
 awk -v name="$archive" '$2 == name' SHA256SUMS | sha256sum -c - &&
-  tar -xzf "$archive" homesick &&
-  ./homesick version
+  tar -xzf "$archive" homezick &&
+  ./homezick version
 ```
 
 Check that the version matches the tag. To install or upgrade, copy the
 verified executable into a directory on your PATH. Confirm replacement
-only if the existing file is the Homesick binary you intend to upgrade.
+only if the existing file is the Homezick binary you intend to upgrade.
 
 ```sh
 mkdir -p "$HOME/.local/bin"
-cp -i homesick "$HOME/.local/bin/homesick"
+cp -i homezick "$HOME/.local/bin/homezick"
 export PATH="$HOME/.local/bin:$PATH"
-homesick version
+homezick version
 ```
 
 Add the export to your shell profile to keep it across sessions.
 
 ## Check the installed version
 
-```console
-$ homesick version
-homesick v0.0.0
-```
-
-The command prints the full tag embedded at build time, including any
-prerelease or build suffix such as `v1.2.3-rc.1+build.2`. It works offline
+Run `homezick version` to print the program name and full tag embedded at
+build time, including any prerelease or build suffix such as `v1.2.3-rc.1+build.2`. It works offline
 without Git, a checkout or `HOME`. It takes no arguments or flags.
 
 ## Build and try it
@@ -68,9 +67,9 @@ Use Zig 0.17.1 on Linux or macOS. From the repository root, run
 
 ```sh
 zig build -Doptimize=ReleaseFast
-./zig-out/bin/homesick version
-# homesick v0.0.0
-./zig-out/bin/homesick help
+./zig-out/bin/homezick version
+# homezick v0.0.0
+./zig-out/bin/homezick help
 ```
 
 To install the binary for your user, first check that the destination is
@@ -78,63 +77,62 @@ free. The following commands prompt before replacing an existing file.
 
 ```sh
 mkdir -p "$HOME/.local/bin"
-cp -i zig-out/bin/homesick "$HOME/.local/bin/homesick"
+cp -i zig-out/bin/homezick "$HOME/.local/bin/homezick"
 ```
 
-Include `$HOME/.local/bin` in your `PATH` to run `homesick` from any directory.
+Include `$HOME/.local/bin` in your `PATH` to run `homezick` from any directory.
 
 ## Get help
 
-Run `homesick help` to see the command list. Give a command
+Run `homezick help` to see the command list. Give a command
 name to see its usage, examples, flags and common errors.
 
 ```sh
-homesick help
-homesick help add
-homesick help update
+homezick help
+homezick help add
+homezick help update
 ```
 
-Homesick accepts `clone` as an alias for `add` and `pull` as an
+Homezick accepts `clone` as an alias for `add` and `pull` as an
 alias for `update`. Both spellings use the same arguments and help page.
-For example, `homesick help clone` shows the `add` page. The v0.1.0 release
-and earlier support only the help overview.
+For example, `homezick help clone` shows the `add` page.
 
 ## Add a castle
 
-Use `homesick add <git-repo> [castle]` starting with v0.3.0. Install Git
-on your PATH and set `HOME` to an absolute directory. Homesick uses your existing Git
+Use `homezick add <git-repo> [castle]`. Install Git
+on your PATH and set `HOME` to an absolute directory. Homezick uses your existing Git
 authentication and transport settings.
 
 ```sh
-homesick add https://github.com/example/dotfiles.git
-homesick add ../dotfiles.git work
+homezick add https://github.com/example/dotfiles.git
+homezick add ../dotfiles.git work
 ```
 
 The first example uses Git's default name and creates
 `~/.homesick/repos/dotfiles`. The second resolves the local path from
-the directory where you ran Homesick and stores the checkout in
-`~/.homesick/repos/work`. The alias `homesick clone` takes the same arguments.
+the directory where you ran Homezick and stores the checkout in
+`~/.homesick/repos/work`. The alias `homezick clone` takes the same arguments.
 
 Choose a single directory name without a leading dash. The names `.`, `..`
-and `.git` are reserved. Homesick refuses existing destinations, even empty
+and `.git` are reserved. Homezick refuses existing destinations, even empty
 directories and symlinks. It also refuses symlinks at `~/.homesick` or
 `~/.homesick/repos`.
 
 Adding a castle leaves its `.homesickrc` untouched and creates no links.
-Use `homesick link` as a separate step.
+Use `homezick link` as a separate step.
 
 ## Link a castle
 
-Use `homesick link <castle>` starting with v0.4.0. If you use Ruby Homesick,
+Use `homezick link <castle>`. If you use Ruby Homesick,
 you can reuse your castles in `~/.homesick/repos`. Review the castle's
-`home/` and `.homesick_subdir` before linking. Homesick ignores
+`home/` and `.homesick_subdir` before linking. Homezick ignores
 `.homesickrc` and leaves existing links to the same entries in place.
 
 ```sh
-homesick link work
+homezick link work
 ```
 
-Homesick links each file or directory directly under the castle's `home/`
+Homezick links each file or directory directly under the castle's `home/`
 into your home directory, including hidden entries. For example, `~/.vimrc`
 points to `~/.homesick/repos/work/home/.vimrc`. Editing it edits the castle.
 
@@ -158,56 +156,55 @@ Earlier changes remain if linking stops. Run the command again to resume.
 
 ## Unlink a castle
 
-Use `homesick unlink <castle>` starting with v0.5.0.
+Use `homezick unlink <castle>`.
 
 ```sh
-homesick unlink work
+homezick unlink work
 ```
 
-Homesick uses the same `home/` and `.homesick_subdir` layout as `link`.
+Homezick uses the same `home/` and `.homesick_subdir` layout as `link`.
 It removes a symlink only when its absolute or relative target matches
 the corresponding entry in this castle. For example, it removes a link
 from `~/.vimrc` to `~/.homesick/repos/work/home/.vimrc` and leaves the
 castle file intact.
 
 Real files, directories, shared parents and links to other castles stay
-in place. Homesick reports skipped paths, including missing destinations
+in place. Homezick reports skipped paths, including missing destinations
 and links it cannot verify. You can run `unlink` again safely. It stops
 if a shared parent is a symlink or a removal fails.
 
 Unlink before moving or deleting entries in the castle or changing
-`.homesick_subdir`. Homesick checks only the current layout. It leaves
+`.homesick_subdir`. Homezick checks only the current layout. It leaves
 stale links outside that layout for you to review.
 
 ## Update a castle
 
-The development build supports `homesick update <castle>`. In v0.5.0 and
-earlier this command is unavailable. Use Git with support for
+Use `homezick update <castle>` with a version of Git that supports
 `git fetch --porcelain`. The castle must be a Git working tree with a
 checked-out branch tracking exactly one branch on `origin`.
 
 ```sh
-homesick update work
+homezick update work
 ```
 
-Homesick checks for local changes, fetches the tracked branch and
+Homezick checks for local changes, fetches the tracked branch and
 compares the exact fetched commit with the local branch. Fetching may
 refresh remote-tracking metadata even when the update stops.
 
 - **Already current** — the command succeeds without changing the checkout.
-- **Behind** — Homesick rechecks the branch, tracking configuration and
+- **Behind** — Homezick rechecks the branch, tracking configuration and
   working files, then fast-forwards to the fetched commit.
-- **Ahead or diverged** — Homesick refuses the update, even if Git could
+- **Ahead or diverged** — Homezick refuses the update, even if Git could
   merge the changes automatically.
 
 Staged, unstaged, untracked or conflicted files, dirty submodules and
-unfinished Git operations block the update. Homesick also refuses hidden
+unfinished Git operations block the update. Homezick also refuses hidden
 index changes such as `skip-worktree` or `assume-unchanged` entries and
 checks for ignored files an update could overwrite.
 
-`homesick pull` is an alias for `homesick update`. Neither command creates a
+`homezick pull` is an alias for `homezick update`. Neither command creates a
 merge commit, rebases, stashes, pushes or changes your links. Existing
-symlinks reflect changes to their targets. Run `homesick link work` to
+symlinks reflect changes to their targets. Run `homezick link work` to
 link new entries and review stale links if the castle layout changed.
 
 If an update stops, inspect the castle directly before retrying.

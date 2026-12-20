@@ -15,7 +15,7 @@ pub fn build(b: *std.Build) !void {
     module.addOptions("build_options", options);
     const coverage = b.option(bool, "coverage", "Measure line coverage with kcov on Linux") orelse false;
     const llvm: ?bool = if (coverage) true else null;
-    const exe = b.addExecutable(.{ .name = "homesick", .root_module = module, .use_llvm = llvm });
+    const exe = b.addExecutable(.{ .name = "homezick", .root_module = module, .use_llvm = llvm });
     b.installArtifact(exe);
 
     const unit = b.addTest(.{ .root_module = module, .use_llvm = llvm });

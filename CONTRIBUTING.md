@@ -1,4 +1,4 @@
-# Contributing to Homesick
+# Contributing to Homezick
 
 ## From issue to merge
 
@@ -25,14 +25,13 @@ fixes and a minor increment for each completed command during 0.x development. U
 `vX.Y.Z` becomes Latest. A prerelease suffix also sets the GitHub prerelease
 flag. Metadata alone leaves that flag off.
 
-For the first release, fetch and confirm the merged commit before tagging.
-Substitute the intended tag and commit for later releases.
+Fetch and confirm the merged commit before tagging. Set `TAG` to the new version.
 
 ```sh
 git fetch origin main
 git log -1 --oneline origin/main
-git tag -a v0.0.0 origin/main -m "Homesick v0.0.0"
-git push origin refs/tags/v0.0.0
+git tag -a "${TAG:?Set TAG first}" origin/main -m "Homezick $TAG"
+git push origin "refs/tags/$TAG"
 ```
 
 Push one tag at a time. Check the Actions run and the downloaded release
@@ -44,7 +43,7 @@ the blocked run.
 
 The tag run rebuilds the exact revision, tests every archive and publishes
 with generated notes. It downloads the assets again, verifies checksums and
-checks Latest. Confirm the [release page](https://github.com/xentek/homesick/releases)
+checks Latest. Confirm the [release page](https://github.com/xentek/homezick/releases)
 and follow the README install steps on a clean system.
 
 If a job fails before publication, fix transient errors and rerun the
@@ -87,7 +86,7 @@ To run them separately from the repository root, use
 
 ```sh
 zig build
-python3 tests/update.py ./zig-out/bin/homesick -v
+python3 tests/update.py ./zig-out/bin/homezick -v
 ```
 
 Each case uses a temporary home, local bare origin and second working copy.

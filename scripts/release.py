@@ -61,6 +61,9 @@ if __name__ == "__main__":
         if os.environ["GITHUB_REF_TYPE"] == "tag":
             tag = os.environ["GITHUB_REF_NAME"]
         check_history(git("rev-parse", "HEAD"), tag)
+    elif os.environ["GITHUB_EVENT_NAME"] == "pull_request":
+        # Exercise both suffixes in the native archive tests on every PR.
+        tag = "v0.0.0-rc.1+build.2"
     with open(os.environ["GITHUB_OUTPUT"], "a") as output:
         for key, value in settings(tag or "v0.0.0").items():
             print(f"{key}={value}", file=output)
