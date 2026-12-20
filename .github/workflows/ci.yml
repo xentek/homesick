@@ -5,12 +5,19 @@ on:
     types: [opened, synchronize, reopened, edited, ready_for_review]
   push:
     branches: [main]
+    tags: ['**']
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
   check:
+    if: github.event.deleted != true
+    outputs:
+      tag: ${{ steps.version.outputs.tag }}
+      latest: ${{ steps.version.outputs.latest }}
+      prerelease: ${{ steps.version.outputs.prerelease }}
     runs-on: ubuntu-26.04
     timeout-minutes: 15
     steps:
@@ -26,6 +33,24 @@ jobs:
           BASE: ${{ github.event.pull_request.base.sha }}
           HEAD: ${{ github.event.pull_request.head.sha }}
         run: bash tests/subjects.sh "$TITLE" "$BASE" "$HEAD"
+
+      - name: Check release policy and select build version
+        id: version
+        run: |
+          python3 -B tests/release.py
+          python3 scripts/release.py
+
+      - name: Require successful main CI for this commit
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sha=$(git rev-parse HEAD)
+          run=$(gh run list --workflow ci.yml --event push --branch main --commit "$sha" --status success --json databaseId --jq '.[0].databaseId // empty')
+          if [[ -z "$run" ]]; then
+            echo "::error::No successful main CI run for $sha. Wait for it to pass and retry."
+            exit 1
+          fi
 
       - name: Install Zig and kcov
         run: |
@@ -45,7 +70,80 @@ jobs:
           zig build
 
       - name: Run unit and CLI smoke tests
-        run: zig build test --summary all
+        run: zig build test -Dtag="${{ steps.version.outputs.tag }}" --summary all
 
       - name: Measure application line coverage
-        run: zig build test -Dcoverage=true --summary all
+        run: zig build test -Dtag="${{ steps.version.outputs.tag }}" -Dcoverage=true --summary all
+
+      - name: Package all four targets
+        run: bash scripts/package.sh "${{ steps.version.outputs.tag }}" dist
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: packages
+          path: dist/
+          if-no-files-found: error
+          overwrite: true
+
+  smoke:
+    needs: check
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { runner: ubuntu-26.04, target: linux-x86_64 }
+          - { runner: ubuntu-26.04-arm, target: linux-arm64 }
+          - { runner: macos-15-intel, target: macos-x86_64 }
+          - { runner: macos-15, target: macos-arm64 }
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v5
+        with:
+          name: packages
+          path: dist
+      - name: Test the unpacked executable on its native platform
+        run: bash tests/archive.sh "${{ needs.check.outputs.tag }}" dist "${{ matrix.target }}"
+
+  publish:
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    needs: [check, smoke]
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    concurrency: publish-${{ github.ref }}
+    steps:
+      - uses: actions/download-artifact@v5
+        with:
+          name: packages
+          path: dist
+      - name: Publish verified archives and check downloaded assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ needs.check.outputs.tag }}
+          LATEST: ${{ needs.check.outputs.latest }}
+          PRERELEASE: ${{ needs.check.outputs.prerelease }}
+        run: |
+          set -euo pipefail
+          cd dist
+          sha256sum --check SHA256SUMS
+          test "$(gh api "repos/$GH_REPO/commits/$TAG" --jq .sha)" = "$GITHUB_SHA"
+          notes="Verified Linux and macOS builds. See README.md for installation and checksum verification."
+          if [[ $TAG == v0.0.0 ]]; then
+            notes="Development stub. Only help and version are available. Castle commands leave your files untouched."
+          fi
+          expected_latest=$TAG
+          if [[ $LATEST == false ]]; then
+            expected_latest=$(gh api "repos/$GH_REPO/releases/latest" --jq .tag_name)
+          fi
+          gh release create "$TAG" --verify-tag --title "Homesick $TAG" --generate-notes --notes "$notes" \
+            --latest="$LATEST" --prerelease="$PRERELEASE" SHA256SUMS *.tar.gz
+          test "$(gh api "repos/$GH_REPO/releases/latest" --jq .tag_name)" = "$expected_latest"
+          gh release download "$TAG" --dir downloaded
+          cmp SHA256SUMS downloaded/SHA256SUMS
+          (cd downloaded && sha256sum --check SHA256SUMS)

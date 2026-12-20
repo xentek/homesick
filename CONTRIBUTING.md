@@ -15,7 +15,18 @@
    as the commit subject. Solo maintainers can review their own diff.
 5. Squash the completed release branch into `main` through a PR. Give every
    new commit on `main` an annotated SemVer tag on that exact commit.
-   For the first release, fetch the merged revision and verify it before tagging.
+
+## Publish a release
+
+Wait for the push workflow on main to pass. Start with `v0.0.0`. After that,
+choose a new SemVer tag for each squash commit. Use a patch increment for
+fixes and a minor increment for new features during 0.x development. Use
+`-rc.1` for a candidate or `+build.2` for build metadata. Only a plain
+`vX.Y.Z` becomes Latest. A prerelease suffix also sets the GitHub prerelease
+flag. Metadata alone leaves that flag off.
+
+For the first release, fetch and confirm the merged commit before tagging.
+Substitute the intended tag and commit for later releases.
 
 ```sh
 git fetch origin main
@@ -24,8 +35,25 @@ git tag -a v0.0.0 origin/main -m "Homesick v0.0.0"
 git push origin refs/tags/v0.0.0
 ```
 
-Release automation is tracked in [#5](https://github.com/xentek/homesick/issues/5).
-Only plain `vX.Y.Z` tags should become Latest.
+Push one tag at a time. Check the Actions run and the downloaded release
+before merging the next PR. CI checks the first-parent history after the
+initial repository commit. It reports an untagged main tip and blocks a
+later release if an earlier tag is missing or duplicated. For a missed tag,
+verify the commit and its successful main run, tag that SHA, then retry
+the blocked run.
+
+The tag run rebuilds the exact revision, tests every archive and publishes
+with generated notes. It downloads the assets again, verifies checksums and
+checks Latest. Confirm the [release page](https://github.com/xentek/homesick/releases)
+and follow the README install steps on a clean system.
+
+If a job fails before publication, fix transient errors and rerun the
+failed jobs on the original tag. If an upload left an unpublished draft,
+inspect it and discard only that incomplete draft before retrying.
+An existing public release blocks creation. For a verification failure
+after publication, download and check the published assets directly.
+Never move a published tag or overwrite assets. Ship corrections through
+a new PR and version.
 
 ## Run the checks locally
 
@@ -37,10 +65,19 @@ bash tests/subjects.sh 'chore: update tooling' origin/release/v0.0.0 HEAD
 zig fmt --check build.zig src
 zig build
 zig build test --summary all
+python3 -B tests/release.py
 ```
 
 Substitute the actual PR title and target branch. GitHub Actions runs these
 checks on PRs into any branch and repeats the build and tests on pushes to main.
+
+To rehearse packaging on Linux, use a fresh output directory. This builds
+all four archives and runs the one matching the current machine.
+
+```sh
+bash scripts/package.sh v0.0.0 zig-out/dist
+bash tests/archive.sh v0.0.0 zig-out/dist
+```
 
 ## Linux coverage
 
