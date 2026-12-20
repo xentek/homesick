@@ -3,9 +3,10 @@
 Homesick is a small Zig CLI for managing dotfiles. Each dotfiles repository is
 called a *castle* and lives under `~/.homesick/repos`.
 
-**Homesick is in development.** The development build can add castles,
-show command help and print the installed version. Linking, unlinking and
+**Homesick is in development.** The development build can add and link
+castles, show command help and print the installed version. Unlinking and
 updating are still planned.
+
 If you use Ruby Homesick, keep it installed and run this build by its full
 path to avoid shadowing your existing command.
 
@@ -100,9 +101,8 @@ and earlier support only the help overview.
 
 ## Add a castle
 
-The development build supports `homesick add <git-repo> [castle]`. In
-v0.2.0 and earlier this command is unavailable. Install Git on your PATH
-and set `HOME` to an absolute directory. Homesick uses your existing Git
+Use `homesick add <git-repo> [castle]` starting with v0.3.0. Install Git
+on your PATH and set `HOME` to an absolute directory. Homesick uses your existing Git
 authentication and transport settings.
 
 ```sh
@@ -121,7 +121,41 @@ directories and symlinks. It also refuses symlinks at `~/.homesick` or
 `~/.homesick/repos`.
 
 Adding a castle leaves its `.homesickrc` untouched and creates no links.
-Linking the contents of the castle's `home/` will be a separate step.
+Use `homesick link` as a separate step.
+
+## Link a castle
+
+The development build supports `homesick link <castle>`. In v0.3.0 and
+earlier this command is unavailable. If you already use Ruby Homesick,
+you can reuse your castles in `~/.homesick/repos`. Review the castle's
+`home/` and `.homesick_subdir` before linking. Homesick ignores
+`.homesickrc` and leaves existing links to the same entries in place.
+
+```sh
+homesick link work
+```
+
+Homesick links each file or directory directly under the castle's `home/`
+into your home directory, including hidden entries. For example, `~/.vimrc`
+points to `~/.homesick/repos/work/home/.vimrc`. Editing it edits the castle.
+
+To share a directory, put its path relative to `home/` on a line in
+`~/.homesick/repos/work/.homesick_subdir`. For example, listing `.config`
+keeps `~/.config` a real directory and links each child such as
+`~/.config/nvim`. Other files in `~/.config` stay in place. Listing only
+`.config/app` links its children and skips its siblings. List both levels
+to include those siblings too. Missing shared directories in the castle
+and symlinked parent directories stop linking.
+
+**Replacing a real directory deletes its entire contents.** At a conflict,
+check the displayed destination and source before answering.
+
+- Type `y` or `yes` to replace the entry. Replacing a symlink leaves its
+  target intact.
+- Press Enter or type `n` to keep the entry and continue.
+- Type `q` to stop. Closed input also stops the command at a conflict.
+
+Earlier changes remain if linking stops. Run the command again to resume.
 
 ## Planned commands
 
@@ -129,13 +163,11 @@ Commands marked `[planned]` exit with an error without changing any files.
 
 | Command | Purpose |
 | --- | --- |
-| `homesick link <castle>` | Link entries from the castle's `home/` into your home directory, prompting on conflicts. |
 | `homesick unlink <castle>` | Remove links belonging to the castle. |
 | `homesick update <castle>` | Fast-forward a clean castle with no local commits ahead of its upstream. |
 
-The [roadmap](https://github.com/xentek/homesick/issues/1) covers compatibility
-with Ruby Homesick's castle layout and `.homesick_subdir`. Homesick will ignore
-`.homesickrc` files. Use Git directly inside the castle for commits and pushes.
+Use Git directly inside the castle for commits and pushes. See the
+[roadmap](https://github.com/xentek/homesick/issues/1) for planned work.
 
 ## Development
 

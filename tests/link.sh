@@ -1,0 +1,113 @@
+#!/bin/sh
+# All source and destination fixtures live under smoke.sh's temporary home.
+set -eu
+binary=$1
+export HOME="$2/link-home"
+repos=$HOME/.homesick/repos
+castle=$repos/work
+src=$castle/home
+mkdir -p "$src/.config/app settings" "$src/bin" "$src/empty" "$HOME/.config"
+echo keep >"$HOME/.config/local"
+echo profile >"$src/.profile"
+echo ordinary >"$src/plain"
+echo 'touch "$HOME/ran-rc"' >"$castle/.homesickrc"
+printf '.config\n.config\n' >"$castle/.homesick_subdir"
+echo ignored >"$castle/README.md"
+
+run() {
+    set -- "$binary" link "$@"
+    if test -n "${KCOV_DIR:-}"; then
+        set -- "$(command -v kcov)" --include-path="$PWD/src" --exclude-region=LCOV_EXCL_START:LCOV_EXCL_STOP "$KCOV_DIR" "$@"
+    fi
+    PATH=/nonexistent "$@" >"$HOME/out" 2>"$HOME/err"
+}
+
+reject() {
+    if run "$@"; then
+        echo "Expected link failure" >&2
+        exit 1
+    fi
+    test -s "$HOME/err"
+}
+
+run work </dev/null || { cat "$HOME/err"; exit 1; }
+test -L "$HOME/.profile"
+test -L "$HOME/plain"
+test -L "$HOME/bin"
+test -L "$HOME/empty"
+test ! -L "$HOME/.config"
+test -L "$HOME/.config/app settings"
+test ! -e "$HOME/README.md"
+test ! -e "$HOME/ran-rc"
+grep -q keep "$HOME/.config/local"
+cmp "$src/.profile" "$HOME/.profile"
+ln -s ../.homesick/repos/work/home/.config/relative "$HOME/.config/relative"
+echo relative >"$src/.config/relative"
+run work </dev/null
+test "$(readlink "$HOME/.config/relative")" = ../.homesick/repos/work/home/.config/relative
+if grep -q 'Replace?' "$HOME/err"; then exit 1; fi
+
+# Explicit consent replaces only the conflicting entries, in sorted order.
+mkdir -p "$repos/other/home" "$HOME/tree/child" "$src/tree"
+echo foreign >"$repos/other/home/foreign"
+ln -s "$repos/other/home/foreign" "$HOME/foreign"
+ln -s missing "$HOME/broken"
+ln -s "$repos/other/home" "$HOME/tree/child/outside"
+echo old >"$HOME/tree/child/file"
+echo old >"$HOME/file"
+for name in broken file foreign; do echo new >"$src/$name"; done
+printf 'n\n\nno\nn\n' | run work
+test "$(readlink "$HOME/broken")" = missing
+grep -q old "$HOME/file"
+grep -q foreign "$HOME/foreign"
+grep -q old "$HOME/tree/child/file"
+grep -q 'directory and all its contents' "$HOME/err"
+grep -q 'Skipped ~/tree' "$HOME/err"
+reject work </dev/null
+printf 'q\n' | reject work
+test "$(readlink "$HOME/broken")" = missing
+printf 'yes\nY\ny\ny\n' | run work
+for name in broken file foreign tree; do test -L "$HOME/$name"; done
+grep -q foreign "$repos/other/home/foreign"
+grep -q new "$HOME/foreign"
+grep -q new "$src/file"
+run work </dev/null
+
+# Invalid layouts must fail before even the first valid link is created.
+bad=$repos/bad
+mkdir -p "$bad/home/shared/deep" "$HOME/outside"
+echo pending >"$bad/home/aaa"
+echo nested >"$bad/home/shared/deep/item"
+for path in '../outside' /absolute missing 'shared/../deep' '.homesick/repos'; do
+    echo "$path" >"$bad/.homesick_subdir"
+    reject bad </dev/null
+    test ! -L "$HOME/aaa"
+done
+ln -s "$HOME/outside" "$bad/home/escape"
+echo escape >"$bad/.homesick_subdir"
+reject bad </dev/null
+echo shared/deep >"$bad/.homesick_subdir"
+ln -s "$HOME/outside" "$HOME/shared"
+reject bad </dev/null
+test ! -L "$HOME/aaa"
+test -z "$(ls -A "$HOME/outside")"
+unlink "$HOME/shared"
+unlink "$bad/home/escape"
+run bad </dev/null
+test -L "$HOME/shared/deep/item"
+test ! -L "$HOME/shared/deep"
+test ! -L "$HOME/shared"
+
+mkdir "$repos/invalid"
+reject invalid </dev/null
+ln -s "$src" "$repos/invalid/home"
+reject invalid </dev/null
+reject ../work </dev/null
+mkdir -p "$repos/meta/home"
+ln -s "$castle/.homesick_subdir" "$repos/meta/.homesick_subdir"
+reject meta </dev/null
+mkdir "$repos/empty" "$repos/empty/home"
+run empty </dev/null
+mkdir -p "$repos/protected/home/.homesick"
+reject protected </dev/null
+test -d "$repos/work/home"

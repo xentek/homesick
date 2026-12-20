@@ -1,0 +1,142 @@
+//! Read-only mapping shared by link and unlink. All paths are relative to home/.
+const std = @import("std");
+const castle = @import("castle.zig");
+const Dir = std.Io.Dir;
+const Io = std.Io;
+const Path = []const u8;
+
+pub const Plan = struct {
+    source: Path,
+    paths: []const Path,
+};
+
+fn validate(path: Path) !void {
+    var parts = std.mem.splitScalar(u8, path, '/');
+    var first = true;
+    while (parts.next()) |part| {
+        if (part.len == 0 or std.mem.eql(u8, part, ".") or std.mem.eql(u8, part, ".."))
+            return error.InvalidPath;
+        if (first and std.ascii.eqlIgnoreCase(part, ".homesick")) return error.ProtectedStore;
+        for (part) |byte| if (std.ascii.isControl(byte)) return error.InvalidPath;
+        first = false;
+    }
+}
+
+// Resolve each component separately. A no-follow open on a multi-component
+// path would still allow earlier components to be symlinks.
+pub fn openPath(io: Io, root: Dir, path: Path, create: bool) !Dir {
+    var current = try root.openDir(io, ".", .{ .iterate = true });
+    errdefer current.close(io);
+    var parts = std.mem.tokenizeScalar(u8, path, '/');
+    while (parts.next()) |part| {
+        const options: Dir.OpenOptions = .{ .follow_symlinks = false, .iterate = true };
+        const next = current.openDir(io, part, options) catch |err| blk: {
+            if (err != error.FileNotFound or !create) return err;
+            try current.createDir(io, part, .fromMode(0o700));
+            break :blk try current.openDir(io, part, options);
+        };
+        current.close(io);
+        current = next;
+    }
+    return current;
+}
+
+fn subdirs(io: Io, arena: std.mem.Allocator, repo: Dir) !Path {
+    const name = ".homesick_subdir";
+    const stat = repo.statFile(io, name, .{ .follow_symlinks = false }) catch |err| switch (err) {
+        error.FileNotFound => return "",
+        else => return err,
+    };
+    if (stat.kind != .file) return error.InvalidSubdirFile;
+    const file = try repo.openFile(io, name, .{ .follow_symlinks = false });
+    defer file.close(io);
+    var buf: [4096]u8 = undefined;
+    var reader = file.reader(io, &buf);
+    return reader.interface.allocRemaining(arena, .unlimited);
+}
+
+fn lessThan(_: void, a: Path, b: Path) bool {
+    return std.mem.lessThan(u8, a, b);
+}
+
+pub fn collect(io: Io, arena: std.mem.Allocator, root: Dir, name: Path) !Plan {
+    if (!castle.validName(name)) return error.InvalidCastle;
+    const repo = try openPath(io, root, try Dir.path.join(arena, &.{ ".homesick/repos", name }), false);
+    defer repo.close(io);
+    const home = try repo.openDir(io, "home", .{ .follow_symlinks = false });
+    defer home.close(io);
+    const source = try home.realPathFileAlloc(io, ".", arena);
+
+    var dirs: std.array_hash_map.String(void) = .empty;
+    var excluded: std.StringHashMapUnmanaged(void) = .empty;
+    try dirs.put(arena, "", {});
+    var lines = std.mem.tokenizeScalar(u8, try subdirs(io, arena, repo), '\n');
+    while (lines.next()) |line| {
+        const path = std.mem.trimEnd(u8, line, "\r");
+        if (path.len == 0) continue;
+        try validate(path);
+        try dirs.put(arena, path, {});
+        // A listed descendant suppresses its ancestors as links, but only
+        // explicitly listed directories contribute their immediate children.
+        var ancestor: ?Path = path;
+        while (ancestor) |part| : (ancestor = Dir.path.dirname(part))
+            try excluded.put(arena, part, {});
+    }
+
+    var paths: std.ArrayList(Path) = .empty;
+    for (dirs.keys()) |path| {
+        const dir = try openPath(io, home, path, false);
+        defer dir.close(io);
+        var it = dir.iterate();
+        while (try it.next(io)) |entry| {
+            const relative = try Dir.path.join(arena, &.{ path, entry.name });
+            try validate(relative);
+            if (!excluded.contains(relative)) try paths.append(arena, relative);
+        }
+    }
+    std.mem.sort(Path, paths.items, {}, lessThan);
+    return .{ .source = source, .paths = paths.items };
+}
+
+// Resolve the parent, leaving the final entry intact even for a dangling link.
+pub fn matches(io: Io, arena: std.mem.Allocator, dir: Dir, name: Path, source: Path) !bool {
+    var buffer: [Dir.max_path_bytes]u8 = undefined;
+    const target = buffer[0..try dir.readLink(io, name, &buffer)];
+    if (std.mem.eql(u8, target, source)) return true;
+    if (!std.mem.eql(u8, Dir.path.basename(target), Dir.path.basename(source))) return false;
+    const parent = dir.realPathFileAlloc(io, Dir.path.dirname(target) orelse ".", arena) catch return false;
+    return std.mem.eql(u8, parent, Dir.path.dirname(source).?);
+}
+
+// LCOV_EXCL_START
+test "shared paths cannot traverse or cover the castle store" {
+    for ([_]Path{ "/tmp", "../x", "a/../b", "a/./b", "a//b", "a/", "a\x00b" }) |path|
+        try std.testing.expectError(error.InvalidPath, validate(path));
+    try std.testing.expectError(error.ProtectedStore, validate(".homesick/repos"));
+    try validate(".config/tool settings");
+}
+
+test "nested shares enumerate only listed levels, once, without writing to HOME" {
+    const io = std.testing.io;
+    var tmp = std.testing.tmpDir(.{});
+    defer tmp.cleanup();
+    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena.deinit();
+    const base = ".homesick/repos/work/";
+    try tmp.dir.createDirPath(io, base ++ "home/.config/app/settings");
+    try tmp.dir.createDirPath(io, base ++ "home/.config/other");
+    try tmp.dir.createDirPath(io, base ++ "home/bin");
+    try tmp.dir.writeFile(io, .{ .sub_path = base ++ "home/.profile", .data = "" });
+    const nested = ".config/app\n.config/app\n";
+    try tmp.dir.writeFile(io, .{ .sub_path = base ++ ".homesick_subdir", .data = nested });
+    const plan = try collect(io, arena.allocator(), tmp.dir, "work");
+    try std.testing.expectEqual(3, plan.paths.len);
+    for (plan.paths, [_]Path{ ".config/app/settings", ".profile", "bin" }) |actual, expected|
+        try std.testing.expectEqualStrings(expected, actual);
+    try tmp.dir.writeFile(io, .{ .sub_path = base ++ ".homesick_subdir", .data = nested ++ ".config\r\n" });
+    const both = try collect(io, arena.allocator(), tmp.dir, "work");
+    try std.testing.expectEqual(4, both.paths.len);
+    try std.testing.expectEqualStrings(".config/other", both.paths[1]);
+    try std.testing.expectError(error.FileNotFound, tmp.dir.statFile(io, ".config", .{}));
+}
+// LCOV_EXCL_STOP
