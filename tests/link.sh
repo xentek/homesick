@@ -192,7 +192,9 @@ for store in .homezick .homesick; do
         run work
         test ! -L "$HOME/.config"
         test ! -L "$HOME/.config/app"
-        test "$(readlink "$HOME/.config/app/file")" = "$repo/home/.config/app/file"
+        # Temporary directories can have a different physical path on macOS.
+        test -L "$HOME/.config/app/file"
+        test "$HOME/.config/app/file" -ef "$repo/home/.config/app/file"
         invoke unlink work
         test ! -L "$HOME/.config/app/file"
         test "$(cat "$repo/$marker")" = .config/app
