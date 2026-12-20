@@ -56,10 +56,13 @@ check 2 help add extra
 grep -q 'Usage: homesick help' "$tmp/err"
 check 2 unknown
 check 2 link
-check 1 add example.git example
-check 1 clone example.git example
 check 1 pull example
 for command in link unlink update; do
     check 1 "$command" example
 done
 test -z "$(ls -A "$HOME")"
+
+# Missing Git must fail even for a syntactically valid request.
+check 1 add example.git example
+grep -q 'Git' "$tmp/err"
+sh tests/add.sh "$binary" "$tmp"
