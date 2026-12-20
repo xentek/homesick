@@ -1,4 +1,5 @@
 const std = @import("std");
+const Options = @import("options.zig").Options;
 const mapping = @import("mapping.zig");
 const Io = std.Io;
 const Dir = Io.Dir;
@@ -55,33 +56,40 @@ fn replace(io: Io, dir: Dir, name: Path, source: Path, original: Dir.Stat) !void
     }
 }
 
-fn removeLink(io: Io, arena: std.mem.Allocator, dir: Dir, path: Path, source: Path, existing: ?Dir.Stat) !void {
-    const stat = existing orelse return missing(path);
+fn removeLink(io: Io, arena: std.mem.Allocator, dir: Dir, path: Path, source: Path, existing: ?Dir.Stat, opts: Options) !void {
+    const stat = existing orelse return missing(io, arena, path, opts);
     const name = Dir.path.basename(path);
     if (stat.kind != .sym_link) {
+        if (opts.dry_run) return Options.preview(io, arena, "Would skip ~/{s} (not a symlink)", .{path});
         std.debug.print("Skipped ~/{s} (not a symlink)\n", .{path});
         return;
     }
     if (!try mapping.matches(io, arena, dir, name, source)) {
+        if (opts.dry_run) return Options.preview(io, arena, "Would skip ~/{s} (target does not match this castle)", .{path});
         std.debug.print("Skipped ~/{s} (target does not match this castle)\n", .{path});
         return;
     }
+    if (opts.dry_run) return Options.preview(io, arena, "Would unlink ~/{s}", .{path});
     const saved = try Saved.move(io, dir, name, stat);
     errdefer saved.restore(io);
     if (!try mapping.matches(io, arena, dir, &saved.backup, source)) return error.DestinationChanged;
     try dir.deleteFile(io, &saved.backup);
-    std.debug.print("Unlinked ~/{s}\n", .{path});
+    if (!opts.quiet) std.debug.print("Unlinked ~/{s}\n", .{path});
 }
 
-fn missing(path: Path) void {
+fn missing(io: Io, arena: std.mem.Allocator, path: Path, opts: Options) !void {
+    if (opts.dry_run) return Options.preview(io, arena, "Would skip ~/{s} (missing)", .{path});
+    if (opts.quiet) return;
     std.debug.print("Skipped ~/{s} (missing)\n", .{path});
 }
 
-fn apply(init: std.process.Init, input: *Io.Reader, root: Dir, path: Path, source: Path, mode: Mode) !void {
+fn apply(init: std.process.Init, input: *Io.Reader, root: Dir, path: Path, source: Path, mode: Mode, opts: Options) !void {
     const io = init.io;
     const arena = init.arena.allocator();
-    const dir = mapping.openPath(io, root, Dir.path.dirname(path) orelse "", mode == .link) catch |err| {
-        if (mode == .unlink and err == error.FileNotFound) return missing(path);
+    const dir = mapping.openPath(io, root, Dir.path.dirname(path) orelse "", mode == .link and !opts.dry_run) catch |err| {
+        if (mode == .link and opts.dry_run and err == error.FileNotFound)
+            return Options.preview(io, arena, "Would create parents and link ~/{s} -> {s}", .{ path, source });
+        if (mode == .unlink and err == error.FileNotFound) return missing(io, arena, path, opts);
         return err;
     };
     defer dir.close(io);
@@ -90,30 +98,43 @@ fn apply(init: std.process.Init, input: *Io.Reader, root: Dir, path: Path, sourc
         error.FileNotFound => null,
         else => return err,
     };
-    if (mode == .unlink) return removeLink(io, arena, dir, path, source, existing);
+    if (mode == .unlink) return removeLink(io, arena, dir, path, source, existing, opts);
     if (existing) |stat| {
         if (stat.kind == .sym_link and try mapping.matches(io, arena, dir, name, source)) {
-            std.debug.print("Already linked ~/{s}\n", .{path});
+            if (opts.dry_run) return Options.preview(io, arena, "Already linked ~/{s}", .{path});
+            if (!opts.quiet) std.debug.print("Already linked ~/{s}\n", .{path});
             return;
         }
         const warning = if (stat.kind == .directory)
             "This removes the directory and all its contents. "
         else
             "";
-        const prompt = try std.fmt.allocPrint(arena, "Conflict: ~/{s} -> {s}\n{s}Replace? [y/N/q] ", .{ path, source, warning });
-        try Io.File.stderr().writeStreamingAll(io, prompt);
-        if (!try confirm(input)) {
-            std.debug.print("Skipped ~/{s}\n", .{path});
+        if (opts.dry_run) {
+            const action = if (opts.skip) "skip" else if (opts.force) "replace" else "prompt to replace";
+            return Options.preview(io, arena, "Would {s} ~/{s} -> {s} {s}", .{ action, path, source, if (opts.skip) "" else warning });
+        }
+        if (opts.skip) {
+            if (!opts.quiet) std.debug.print("Skipped ~/{s}\n", .{path});
             return;
         }
+        if (!opts.force) {
+            const prompt = try std.fmt.allocPrint(arena, "Conflict: ~/{s} -> {s}\n{s}Replace? [y/N/q] ", .{ path, source, warning });
+            try Io.File.stderr().writeStreamingAll(io, prompt);
+            if (!try confirm(input)) {
+                if (!opts.quiet) std.debug.print("Skipped ~/{s}\n", .{path});
+                return;
+            }
+        } else if (stat.kind == .directory)
+            std.debug.print("Replacing ~/{s}. {s}\n", .{ path, warning });
         try replace(io, dir, name, source, stat);
     } else {
+        if (opts.dry_run) return Options.preview(io, arena, "Would link ~/{s} -> {s}", .{ path, source });
         try dir.symLink(io, source, name, .{});
     }
-    std.debug.print("Linked ~/{s} -> {s}\n", .{ path, source });
+    if (!opts.quiet) std.debug.print("Linked ~/{s} -> {s}\n", .{ path, source });
 }
 
-pub fn run(init: std.process.Init, castle: Path, mode: Mode) !void {
+pub fn run(init: std.process.Init, castle: Path, mode: Mode, opts: Options) !void {
     const io = init.io;
     const arena = init.arena.allocator();
     const home = init.environ_map.get("HOME") orelse return error.InvalidHome;
@@ -121,6 +142,8 @@ pub fn run(init: std.process.Init, castle: Path, mode: Mode) !void {
     const root = try Dir.openDirAbsolute(io, home, .{});
     defer root.close(io);
     const plan = try mapping.collect(io, arena, root, castle);
+
+    if (opts.dry_run and plan.paths.len == 0) return Options.preview(io, arena, "No entries to {s}.", .{@tagName(mode)});
 
     // Check existing destination parents before making any changes.
     for (plan.paths) |path| {
@@ -137,7 +160,7 @@ pub fn run(init: std.process.Init, castle: Path, mode: Mode) !void {
     var input = Io.File.stdin().readerStreaming(io, &buffer);
     for (plan.paths) |path| {
         const source = try Dir.path.join(arena, &.{ plan.source, path });
-        apply(init, &input.interface, root, path, source, mode) catch |err| {
+        apply(init, &input.interface, root, path, source, mode, opts) catch |err| {
             std.debug.print("Stopped at ~/{s}.\n", .{path});
             return err;
         };

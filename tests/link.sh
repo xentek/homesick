@@ -229,3 +229,52 @@ for component in .homezick .homezick/repos .homezick/repos/work; do
     reject work
     test ! -L "$HOME/file"
 done
+
+export HOME="$2/options-home"
+repo=$HOME/.homezick/repos/work
+mkdir -p "$repo/home/.config/app"
+echo .config >"$repo/.homezick_subdir"
+echo castle >"$repo/home/file"
+echo local >"$HOME/file"
+invoke -q link work --dry-run --force </dev/null
+grep -q 'Would replace ~/file' "$HOME/out"
+grep -q 'Would create parents' "$HOME/out"
+test ! -e "$HOME/.config"
+test "$(cat "$HOME/file")" = local
+if invoke link -s -f work; then exit 1; else test "$?" = 2; fi
+test ! -e "$HOME/.config"
+invoke link --skip work -q </dev/null
+test ! -s "$HOME/err"
+test -L "$HOME/.config/app"
+test "$(cat "$HOME/file")" = local
+printf 'n\n' | invoke link -s work --no-skip --quiet
+grep -q 'Replace?' "$HOME/err"
+test "$(cat "$HOME/file")" = local
+invoke link work -f -q </dev/null
+test -L "$HOME/file"
+test ! -s "$HOME/err"
+invoke unlink work -d -q
+grep -q 'Would unlink ~/file' "$HOME/out"
+test -L "$HOME/file"
+test -L "$HOME/.config/app"
+invoke --quiet unlink work
+test ! -s "$HOME/err"
+test ! -L "$HOME/file"
+mkdir "$HOME/file"
+echo keep >"$HOME/file/child"
+invoke link --skip -d work
+grep -q 'Would skip ~/file' "$HOME/out"
+test -f "$HOME/file/child"
+invoke link -q --force work
+grep -q 'all its contents' "$HOME/err"
+test -L "$HOME/file"
+invoke unlink -q work
+rmdir "$HOME/.config"
+ln -s "$repo/home" "$HOME/.config"
+if invoke link --force work; then exit 1; fi
+test ! -L "$HOME/file"
+test ! -e "$repo/home/app"
+mkdir -p "$HOME/.homesick/repos/work"
+if invoke link --force work; then exit 1; fi
+grep -q 'duplicate' "$HOME/err"
+test ! -L "$HOME/file"

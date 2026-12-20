@@ -62,6 +62,39 @@ for command in link unlink update; do
 done
 test -z "$(ls -A "$HOME")"
 
+# Flag handling is independent of Git and the caller's environment.
+for flag in -v --version; do
+    (unset HOME; PATH=/nonexistent "$binary" "$flag") >"$tmp/out" 2>"$tmp/err"
+    cmp "$tmp/expected" "$tmp/out"
+    grep -q 'deprecated.*homezick version' "$tmp/err"
+done
+check 0 -q version
+cmp "$tmp/expected" "$tmp/out"
+check 0 help clone --quiet
+grep -q 'dry-run' "$tmp/out"
+for flag in --no-pretend --skip-pretend --skip-skip --skip-quiet; do
+    check 2 add example.git "$flag"
+    grep -Fq -- "$flag was deprecated and removed" "$tmp/err"
+done
+for flag in -p --pretend; do
+    check 2 "$flag" link work
+    grep -q -- '-d or --dry-run' "$tmp/err"
+done
+check 2 link work --force -s
+check 2 unlink --skip work
+check 2 -d version
+check 2 -d help
+check 2 clone repo --force
+check 2 pull work --no-skip
+check 2 link work --unknown
+for command in add clone; do
+    check 0 -q "$command" repo example -d
+    grep -Fq '~/.homezick/repos/example' "$tmp/out"
+    check 0 "$command" --dry-run repo
+    grep -q 'offline' "$tmp/out"
+done
+test -z "$(ls -A "$HOME")"
+
 # Missing Git must fail even for a syntactically valid request.
 check 1 add example.git example
 grep -q 'Git' "$tmp/err"
