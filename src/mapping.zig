@@ -16,7 +16,8 @@ fn validate(path: Path) !void {
     while (parts.next()) |part| {
         if (part.len == 0 or std.mem.eql(u8, part, ".") or std.mem.eql(u8, part, ".."))
             return error.InvalidPath;
-        if (first and std.ascii.eqlIgnoreCase(part, ".homesick")) return error.ProtectedStore;
+        if (first and (std.ascii.eqlIgnoreCase(part, castle.current) or std.ascii.eqlIgnoreCase(part, castle.legacy)))
+            return error.ProtectedStore;
         for (part) |byte| if (std.ascii.isControl(byte)) return error.InvalidPath;
         first = false;
     }
@@ -41,10 +42,9 @@ pub fn openPath(io: Io, root: Dir, path: Path, create: bool) !Dir {
     return current;
 }
 
-fn subdirs(io: Io, arena: std.mem.Allocator, repo: Dir) !Path {
-    const name = ".homesick_subdir";
+fn manifest(io: Io, arena: std.mem.Allocator, repo: Dir, name: Path) !?Path {
     const stat = repo.statFile(io, name, .{ .follow_symlinks = false }) catch |err| switch (err) {
-        error.FileNotFound => return "",
+        error.FileNotFound => return null,
         else => return err,
     };
     if (stat.kind != .file) return error.InvalidSubdirFile;
@@ -52,7 +52,15 @@ fn subdirs(io: Io, arena: std.mem.Allocator, repo: Dir) !Path {
     defer file.close(io);
     var buf: [4096]u8 = undefined;
     var reader = file.reader(io, &buf);
-    return reader.interface.allocRemaining(arena, .unlimited);
+    return try reader.interface.allocRemaining(arena, .unlimited);
+}
+
+fn subdirs(io: Io, arena: std.mem.Allocator, repo: Dir) !Path {
+    const current = try manifest(io, arena, repo, ".homezick_subdir");
+    const legacy = try manifest(io, arena, repo, ".homesick_subdir");
+    if (current != null and legacy != null and !std.mem.eql(u8, current.?, legacy.?))
+        return error.ConflictingManifests;
+    return current orelse legacy orelse "";
 }
 
 fn lessThan(_: void, a: Path, b: Path) bool {
@@ -60,8 +68,7 @@ fn lessThan(_: void, a: Path, b: Path) bool {
 }
 
 pub fn collect(io: Io, arena: std.mem.Allocator, root: Dir, name: Path) !Plan {
-    if (!castle.validName(name)) return error.InvalidCastle;
-    const repo = try openPath(io, root, try Dir.path.join(arena, &.{ ".homesick/repos", name }), false);
+    const repo = try castle.resolve(io, root, name, .modify);
     defer repo.close(io);
     const home = try repo.openDir(io, "home", .{ .follow_symlinks = false });
     defer home.close(io);
@@ -113,6 +120,7 @@ test "shared paths cannot traverse or cover the castle store" {
     for ([_]Path{ "/tmp", "../x", "a/../b", "a/./b", "a//b", "a/", "a\x00b" }) |path|
         try std.testing.expectError(error.InvalidPath, validate(path));
     try std.testing.expectError(error.ProtectedStore, validate(".homesick/repos"));
+    try std.testing.expectError(error.ProtectedStore, validate(".HOMEZICK/repos"));
     try validate(".config/tool settings");
 }
 
@@ -138,5 +146,17 @@ test "nested shares enumerate only listed levels, once, without writing to HOME"
     try std.testing.expectEqual(4, both.paths.len);
     try std.testing.expectEqualStrings(".config/other", both.paths[1]);
     try std.testing.expectError(error.FileNotFound, tmp.dir.statFile(io, ".config", .{}));
+}
+
+test "an empty manifest is distinct from an absent manifest" {
+    const io = std.testing.io;
+    var tmp = std.testing.tmpDir(.{});
+    defer tmp.cleanup();
+    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena.deinit();
+    try tmp.dir.writeFile(io, .{ .sub_path = ".homesick_subdir", .data = ".config" });
+    try std.testing.expectEqualStrings(".config", try subdirs(io, arena.allocator(), tmp.dir));
+    try tmp.dir.writeFile(io, .{ .sub_path = ".homezick_subdir", .data = "" });
+    try std.testing.expectError(error.ConflictingManifests, subdirs(io, arena.allocator(), tmp.dir));
 }
 // LCOV_EXCL_STOP

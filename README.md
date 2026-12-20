@@ -1,14 +1,15 @@
 # Homezick
 
 Homezick (pronounced “homesick”) is a small Zig CLI for managing dotfiles.
-Each dotfiles repository is called a *castle* and lives under `~/.homesick/repos`.
+Each dotfiles repository is called a *castle*.
+New castles live under `~/.homezick/repos`.
 
 **Homezick is in development.** Add a castle, link its dotfiles into your
 home directory and update it from Git. You can unlink it later without
 removing the repository.
 
-You can install `homezick` alongside Ruby Homesick. Both use the same
-castle directory. No migration is needed.
+You can install `homezick` alongside Ruby Homesick. Existing castles in
+`~/.homesick/repos` keep working without migration.
 
 ## Install or upgrade
 
@@ -97,6 +98,17 @@ Homezick accepts `clone` as an alias for `add` and `pull` as an
 alias for `update`. Both spellings use the same arguments and help page.
 For example, `homezick help clone` shows the `add` page.
 
+## Castle locations
+
+Homezick looks in `~/.homezick/repos` first. Only a missing castle allows
+lookup in `~/.homesick/repos`. Unsafe or unreadable paths stop the command.
+If a name appears in both places, Homezick shows both paths and refuses
+to link, unlink or update that castle. Adding a name already in either
+store also fails. Homezick never moves castles or renames their manifests.
+
+The examples below use the new store. For a legacy castle, use its
+existing path under `~/.homesick/repos` when running Git directly.
+
 ## Add a castle
 
 Use `homezick add <git-repo> [castle]`. Install Git
@@ -109,24 +121,23 @@ homezick add ../dotfiles.git work
 ```
 
 The first example uses Git's default name and creates
-`~/.homesick/repos/dotfiles`. The second resolves the local path from
+`~/.homezick/repos/dotfiles`. The second resolves the local path from
 the directory where you ran Homezick and stores the checkout in
-`~/.homesick/repos/work`. The alias `homezick clone` takes the same arguments.
+`~/.homezick/repos/work`. The alias `homezick clone` takes the same arguments.
 
 Choose a single directory name without a leading dash. The names `.`, `..`
 and `.git` are reserved. Homezick refuses existing destinations, even empty
-directories and symlinks. It also refuses symlinks at `~/.homesick` or
-`~/.homesick/repos`.
+directories and symlinks. Both stores and their `repos` directories must
+be real directories.
 
 Adding a castle leaves its `.homesickrc` untouched and creates no links.
 Use `homezick link` as a separate step.
 
 ## Link a castle
 
-Use `homezick link <castle>`. If you use Ruby Homesick,
-you can reuse your castles in `~/.homesick/repos`. Review the castle's
-`home/` and `.homesick_subdir` before linking. Homezick ignores
-`.homesickrc` and leaves existing links to the same entries in place.
+Use `homezick link <castle>`. Review the castle's `home/` and subdirectory
+manifest before linking. Homezick ignores `.homesickrc` and leaves existing
+links to the same entries in place.
 
 ```sh
 homezick link work
@@ -134,15 +145,20 @@ homezick link work
 
 Homezick links each file or directory directly under the castle's `home/`
 into your home directory, including hidden entries. For example, `~/.vimrc`
-points to `~/.homesick/repos/work/home/.vimrc`. Editing it edits the castle.
+points to `~/.homezick/repos/work/home/.vimrc`. Editing it edits the castle.
 
 To share a directory, put its path relative to `home/` on a line in
-`~/.homesick/repos/work/.homesick_subdir`. For example, listing `.config`
+`~/.homezick/repos/work/.homezick_subdir`. For example, listing `.config`
 keeps `~/.config` a real directory and links each child such as
 `~/.config/nvim`. Other files in `~/.config` stay in place. Listing only
 `.config/app` links its children and skips its siblings. List both levels
 to include those siblings too. Missing shared directories in the castle
 and symlinked parent directories stop linking.
+
+Both stores also accept `.homesick_subdir` at the castle root. If both
+manifest files exist, they must be byte-for-byte identical. Homezick uses
+`.homezick_subdir` when they match. Otherwise `link` and `unlink` stop
+before changing anything.
 
 **Replacing a real directory deletes its entire contents.** At a conflict,
 check the displayed destination and source before answering.
@@ -162,10 +178,10 @@ Use `homezick unlink <castle>`.
 homezick unlink work
 ```
 
-Homezick uses the same `home/` and `.homesick_subdir` layout as `link`.
+Homezick uses the same `home/` and subdirectory manifest as `link`.
 It removes a symlink only when its absolute or relative target matches
 the corresponding entry in this castle. For example, it removes a link
-from `~/.vimrc` to `~/.homesick/repos/work/home/.vimrc` and leaves the
+from `~/.vimrc` to `~/.homezick/repos/work/home/.vimrc` and leaves the
 castle file intact.
 
 Real files, directories, shared parents and links to other castles stay
@@ -174,7 +190,7 @@ and links it cannot verify. You can run `unlink` again safely. It stops
 if a shared parent is a symlink or a removal fails.
 
 Unlink before moving or deleting entries in the castle or changing
-`.homesick_subdir`. Homezick checks only the current layout. It leaves
+the manifest. Homezick checks only the current layout. It leaves
 stale links outside that layout for you to review.
 
 ## Update a castle
@@ -210,7 +226,7 @@ link new entries and review stale links if the castle layout changed.
 If an update stops, inspect the castle directly before retrying.
 
 ```sh
-cd ~/.homesick/repos/work
+cd ~/.homezick/repos/work
 git status
 git branch -vv
 ```

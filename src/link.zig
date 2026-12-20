@@ -147,10 +147,12 @@ pub fn run(init: std.process.Init, castle: Path, mode: Mode) !void {
 pub fn diagnostic(err: anyerror) []const u8 {
     return switch (err) {
         error.InvalidHome => "Set HOME to an absolute home directory.\n",
+        error.AmbiguousCastle => "Resolve the duplicate castle name before changing links.\n",
+        error.ConflictingManifests => ".homezick_subdir and .homesick_subdir differ. Keep one or make them identical.\n",
         error.InvalidCastle => "Invalid castle name. Use one directory name.\n",
-        error.FileNotFound => "Check the castle, its home/ directory and paths listed in .homesick_subdir.\n",
-        error.InvalidSubdirFile, error.InvalidPath => "Invalid castle path or .homesick_subdir. Use relative directories under home/.\n",
-        error.ProtectedStore => "Refusing to modify ~/.homesick.\n",
+        error.FileNotFound => "Check the castle, its home/ directory and paths listed in .homezick_subdir or .homesick_subdir.\n",
+        error.InvalidSubdirFile, error.InvalidPath => "Invalid castle path or subdirectory manifest. Use relative directories under home/.\n",
+        error.ProtectedStore => "Refusing to modify ~/.homezick or ~/.homesick.\n",
         error.NoConfirmation => "No complete answer received. Conflict left untouched.\n",
         error.Aborted => "Linking cancelled.\n",
         error.DestinationChanged => "Destination changed during the operation. Retry after inspecting it.\n",

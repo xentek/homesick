@@ -99,7 +99,7 @@ bad=$repos/bad
 mkdir -p "$bad/home/shared/deep" "$HOME/outside"
 echo pending >"$bad/home/aaa"
 echo nested >"$bad/home/shared/deep/item"
-for path in '../outside' /absolute missing 'shared/../deep' '.homesick/repos'; do
+for path in '../outside' /absolute missing 'shared/../deep' '.homesick/repos' '.homezick/repos'; do
     echo "$path" >"$bad/.homesick_subdir"
     reject bad </dev/null
     test ! -L "$HOME/aaa"
@@ -180,3 +180,52 @@ test ! -L "$HOME/aaa"
 test ! -e "$HOME/shared"
 test -L "$HOME/moved/deep/item"
 test -z "$(find "$HOME" -name '.homesick-replace-*' -print)"
+
+# Either manifest works in either store, including nested shared directories.
+for store in .homezick .homesick; do
+    for marker in .homezick_subdir .homesick_subdir; do
+        export HOME="$2/$store-$marker"
+        repo=$HOME/$store/repos/work
+        mkdir -p "$repo/home/.config/app"
+        echo data >"$repo/home/.config/app/file"
+        echo .config/app >"$repo/$marker"
+        run work
+        test ! -L "$HOME/.config"
+        test ! -L "$HOME/.config/app"
+        # Temporary directories can have a different physical path on macOS.
+        test -L "$HOME/.config/app/file"
+        test "$HOME/.config/app/file" -ef "$repo/home/.config/app/file"
+        invoke unlink work
+        test ! -L "$HOME/.config/app/file"
+        test "$(cat "$repo/$marker")" = .config/app
+        test "$(ls -A "$repo" | wc -l)" -eq 2
+    done
+done
+
+cp "$repo/.homesick_subdir" "$repo/.homezick_subdir"
+run work
+: >"$repo/.homesick_subdir"
+if invoke unlink work; then exit 1; fi
+grep -q 'differ' "$HOME/err"
+test -L "$HOME/.config/app/file"
+touch "$repo/home/another"
+reject work
+test ! -L "$HOME/another"
+cp "$repo/.homezick_subdir" "$repo/.homesick_subdir"
+mkdir -p "$HOME/.homezick/repos/work/home"
+for command in link unlink; do
+    if invoke "$command" work; then exit 1; fi
+    grep -Fq '~/.homezick/repos/work' "$HOME/err"
+    grep -Fq '~/.homesick/repos/work' "$HOME/err"
+done
+test -L "$HOME/.config/app/file"
+test ! -L "$HOME/another"
+
+for component in .homezick .homezick/repos .homezick/repos/work; do
+    HOME=$(mktemp -d "$2/unsafe.XXXXXX")
+    mkdir -p "$HOME/.homesick/repos/work/home" "$HOME/$(dirname "$component")"
+    touch "$HOME/.homesick/repos/work/home/file"
+    ln -s "$HOME/missing" "$HOME/$component"
+    reject work
+    test ! -L "$HOME/file"
+done

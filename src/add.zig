@@ -33,7 +33,11 @@ pub fn run(init: std.process.Init, repo: []const u8, name: ?[]const u8) !void {
     const home = init.environ_map.get("HOME") orelse return error.InvalidHome;
     const source = try sourcePath(io, arena, repo);
 
-    const repos = try castle.ensureRepos(io, home);
+    if (!Dir.path.isAbsolute(home)) return error.InvalidHome;
+    const root = try Dir.openDirAbsolute(io, home, .{});
+    defer root.close(io);
+    if (name) |n| try castle.requireAvailable(io, root, n);
+    const repos = try castle.ensureRepos(io, root);
     defer repos.close(io);
 
     // Let Git derive the destination in an empty, private directory. Only move
@@ -59,6 +63,7 @@ pub fn run(init: std.process.Init, repo: []const u8, name: ?[]const u8) !void {
     if (entry.kind != .directory or !castle.validName(entry.name)) return error.InvalidCastle;
     const dest = try arena.dupe(u8, entry.name);
     if (try iter.next(io) != null) return error.CloneFailed;
+    try castle.requireAvailable(io, root, dest);
     try stage.renamePreserve(dest, repos, dest, io);
 }
 
@@ -69,8 +74,8 @@ pub fn diagnostic(err: anyerror) []const u8 {
         error.InvalidCastle => "Use a single castle name other than ., .. or .git with no separators or leading dash.\n",
         error.GitUnavailable => "Cannot start Git. Check that git is installed and on PATH.\n",
         error.CloneFailed => "Git clone failed. Check the repository and your access.\n",
-        error.PathAlreadyExists => "Castle destination already exists. Choose another name.\n",
-        else => "Cannot store the castle. Check HOME, permissions and symlinks under ~/.homesick/repos.\n",
+        error.AmbiguousCastle, error.PathAlreadyExists => "Castle destination already exists. Choose another name.\n",
+        else => "Cannot store the castle. Check HOME, permissions and symlinks under ~/.homezick/repos and ~/.homesick/repos.\n",
     };
 }
 

@@ -38,11 +38,12 @@ reject() {
 for command in add clone; do
     export HOME="$tmp/$command-home"
     mkdir "$HOME"
-    repos=$HOME/.homesick/repos
+    repos=$HOME/.homezick/repos
     reject "$command" --help
     for name in '' .. .git ../exit /absolute 'nested/path' '-bad'; do
         reject "$command" 'my dots.git' "$name"
     done
+    test ! -e "$HOME/.homezick"
     test ! -e "$HOME/.homesick"
     (cd seed && run "$command" .)
     cmp seed/home/.example "$repos/seed/home/.example"
@@ -62,6 +63,17 @@ for command in add clone; do
     run "$command" "file://$tmp/seed" from-url
     cmp seed/home/.example "$repos/from-url/home/.example"
     test ! -e "$repos/broken"
+    legacy=$HOME/.homesick/repos
+    mkdir -p "$legacy/old" "$legacy/seed"
+    reject "$command" seed old
+    test ! -e "$repos/old"
+    reject "$command" seed seed
+    grep -Fq '~/.homezick/repos/seed' err
+    grep -Fq '~/.homesick/repos/seed' err
+    mkdir "$legacy/legacy"
+    git clone -q --bare seed "$HOME/legacy.git"
+    reject "$command" "$HOME/legacy.git"
+    test ! -e "$repos/legacy"
     mkdir "$repos/empty"
     reject "$command" 'my dots.git' empty
     test -z "$(ls -A "$repos/empty")"

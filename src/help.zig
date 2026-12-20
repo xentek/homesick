@@ -33,8 +33,9 @@ const entries = [_]Entry{
         .summary = "Clone a dotfiles repository",
         .description =
         \\Give a Git URL or local path. Homezick uses Git on PATH to clone into
-        \\~/.homesick/repos. Omit the castle name to let Git choose it, or
-        \\provide one directory name. Existing destinations are never replaced.
+        \\~/.homezick/repos. Omit the castle name to let Git choose it, or
+        \\provide one directory name. Names must be free in both this store
+        \\and ~/.homesick/repos.
         \\Check your Git access if cloning fails. Adding a castle does not run
         \\.homesickrc or link files. Run homezick link separately.
         ,
@@ -45,9 +46,11 @@ const entries = [_]Entry{
         .args = " <castle>",
         .summary = "Link a castle into your home",
         .description =
-        \\Link entries from ~/.homesick/repos/<castle>/home into your home.
-        \\Directories link as units. List shared directories in .homesick_subdir
-        \\to link their children instead. Missing or unsafe paths stop linking.
+        \\Link entries from the castle's home/ into your home. Search
+        \\~/.homezick/repos then ~/.homesick/repos. Duplicate names stop linking.
+        \\Directories link as units. List shared directories in .homezick_subdir
+        \\or .homesick_subdir to link their children. If both exist they must
+        \\match exactly. Missing or unsafe paths stop linking.
         \\Correct links stay in place. At a conflict, y replaces the entry,
         \\including all contents of a directory. Enter skips it and q stops.
         ,
@@ -59,7 +62,9 @@ const entries = [_]Entry{
         .summary = "Remove a castle's links",
         .description =
         \\Remove only links to this castle's current home/ entries, using the
-        \\same .homesick_subdir rules as link. Files, directories, other links
+        \\same .homezick_subdir or .homesick_subdir rules as link. A name in
+        \\both ~/.homezick/repos and ~/.homesick/repos stops unlinking.
+        \\Files, directories, other links
         \\and the castle stay in place. Missing destinations are safe to skip.
         \\Unlink before removing entries from the castle. Stale links outside
         \\the current layout are not discovered. Unsafe parent paths stop unlink.
@@ -72,7 +77,8 @@ const entries = [_]Entry{
         .alias = "pull",
         .summary = "Fast-forward a clean castle",
         .description =
-        \\Fetch the current branch's upstream from origin. If the castle is
+        \\Look in ~/.homezick/repos then ~/.homesick/repos. Duplicate names
+        \\stop the update. Fetch the upstream from origin. If the castle is
         \\clean and strictly behind, fast-forward to the fetched commit.
         \\Equal tips need no changes. Local commits, uncommitted or untracked
         \\files, interrupted operations and unsafe overwrites block the update.
