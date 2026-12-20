@@ -58,12 +58,13 @@ const entries = [_]Entry{
     .{
         .command = .unlink,
         .args = " <castle>",
-        .planned = true,
         .summary = "Remove a castle's links",
         .description =
-        \\Give the name of an existing castle. Homesick will remove only links
-        \\that point to the corresponding entries in that castle. Files and the
-        \\castle itself stay in place. A missing castle prevents link discovery.
+        \\Remove only links to this castle's current home/ entries, using the
+        \\same .homesick_subdir rules as link. Files, directories, other links
+        \\and the castle stay in place. Missing destinations are safe to skip.
+        \\Unlink before removing entries from the castle. Stale links outside
+        \\the current layout are not discovered. Unsafe parent paths stop unlink.
         ,
         .example = "unlink work",
     },
