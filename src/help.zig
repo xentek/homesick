@@ -1,6 +1,6 @@
 const std = @import("std");
 
-pub const Command = enum { add, list, link, unlink, update, version, help };
+pub const Command = enum { add, list, open, link, unlink, update, version, help };
 
 const quiet = "-q, --quiet suppress routine messages, keeping requested output and warnings.";
 const preview = "-d, --dry-run preview without changes or remote access.";
@@ -65,6 +65,20 @@ const entries = [_]Entry{
         \\To change your current shell's directory, use cd "$(homezick list work)".
         ,
         .example = "list work",
+    },
+    .{
+        .command = .open,
+        .args = " <castle>",
+        .alias = "cd",
+        .summary = "Start a shell in a castle",
+        .description =
+        \\Start an interactive shell at the castle root in either store.
+        \\Set SHELL to an absolute executable path. Type exit to return.
+        \\A child shell cannot change the directory of its parent. To move
+        \\your current shell, use cd "$(homezick list work)".
+        \\Dry-run prints the shell and path without launching it.
+        ,
+        .example = "open work",
     },
     .{
         .command = .link,
@@ -142,7 +156,7 @@ pub const overview = blk: {
         text = text ++ std.fmt.comptimePrint("  {s:<25} {s}{s}\n", .{ entry.syntax(), entry.summary, alias });
     }
     break :blk text ++ "\n" ++ placement ++ "\n" ++ quiet ++ "\n" ++
-        "Add, link, unlink and update: " ++ preview ++ "\nLink only: " ++ conflicts ++
+        "Add, open, link, unlink and update: " ++ preview ++ "\nLink only: " ++ conflicts ++
         "\n-v and --version are deprecated. Use 'homezick version'.\nRun 'homezick help <command>' for details.\n";
 };
 
