@@ -79,6 +79,21 @@ bash scripts/package.sh v0.0.0 zig-out/dist
 bash tests/archive.sh v0.0.0 zig-out/dist
 ```
 
+## Test castle updates
+
+Use Python 3 and Git with `git fetch --porcelain` support. The update
+scenarios run in `zig build test` and on the four unpacked release binaries.
+To run them separately from the repository root, use
+
+```sh
+zig build
+python3 tests/update.py ./zig-out/bin/homesick -v
+```
+
+Each case uses a temporary home, local bare origin and second working copy.
+Only Git’s file transport is enabled. Refusal checks compare the branch,
+commit, index entries, stash, working files and links before and after.
+
 ## Linux coverage
 
 Use Python 3 and kcov 43 with permission to trace child processes. On Ubuntu

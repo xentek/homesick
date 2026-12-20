@@ -6,7 +6,6 @@ const Entry = struct {
     command: Command,
     args: []const u8 = "",
     alias: ?[]const u8 = null,
-    planned: bool = false,
     summary: []const u8,
     description: []const u8,
     example: []const u8,
@@ -21,8 +20,7 @@ const Entry = struct {
 
     fn detail(comptime self: Entry) []const u8 {
         const alias = if (self.alias) |name| "Alias: " ++ name ++ "\n" else "";
-        const status = if (self.planned) "Planned command. This build exits with an error without making changes.\n\n" else "";
-        return self.usage() ++ alias ++ "Flags: none\n\n" ++ status ++
+        return self.usage() ++ alias ++ "Flags: none\n\n" ++
             self.description ++ "\n\nExample: homesick " ++ self.example ++ "\n";
     }
 };
@@ -72,12 +70,14 @@ const entries = [_]Entry{
         .command = .update,
         .args = " <castle>",
         .alias = "pull",
-        .planned = true,
         .summary = "Fast-forward a clean castle",
         .description =
-        \\Give the name of an existing castle. Homesick will fetch its tracked
-        \\branch from origin and fast-forward the checkout without relinking.
-        \\Uncommitted changes, untracked files or unpushed commits block updates.
+        \\Fetch the current branch's upstream from origin. If the castle is
+        \\clean and strictly behind, fast-forward to the fetched commit.
+        \\Equal tips need no changes. Local commits, uncommitted or untracked
+        \\files, interrupted operations and unsafe overwrites block the update.
+        \\Inspect problems with git status in the castle. No links are added
+        \\or removed. The pull alias uses these same checks.
         ,
         .example = "update work",
     },
@@ -108,10 +108,9 @@ pub const overview = blk: {
     var text: []const u8 = "Usage: homesick <command>\n\n";
     for (entries) |entry| {
         const alias = if (entry.alias) |name| " (alias " ++ name ++ ")" else "";
-        const status = if (entry.planned) " [planned]" else "";
-        text = text ++ std.fmt.comptimePrint("  {s:<25} {s}{s}{s}\n", .{ entry.syntax(), entry.summary, alias, status });
+        text = text ++ std.fmt.comptimePrint("  {s:<25} {s}{s}\n", .{ entry.syntax(), entry.summary, alias });
     }
-    break :blk text ++ "\nRun 'homesick help <command>' for details. Planned commands are unavailable.\n";
+    break :blk text ++ "\nRun 'homesick help <command>' for details.\n";
 };
 
 const Topic = struct {

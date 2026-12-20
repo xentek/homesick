@@ -2,12 +2,13 @@ const std = @import("std");
 const version = @import("build_options").version;
 const add = @import("add.zig");
 const link = @import("link.zig");
+const update = @import("update.zig");
 const help = @import("help.zig");
 
 const Result = struct {
     status: u8 = 0,
     message: []const u8 = "",
-    action: enum { print, add, link, unlink } = .print,
+    action: enum { print, add, link, unlink, update } = .print,
 };
 
 fn versionMessage(comptime tag: []const u8) []const u8 {
@@ -19,7 +20,6 @@ fn dispatch(args: []const []const u8) Result {
     const topic = help.lookup(args[0]) orelse
         return .{ .status = 2, .message = "Unknown command. Run 'homesick help' for usage.\n" };
     const invalid: Result = .{ .status = 2, .message = topic.usage };
-    const unavailable: Result = .{ .status = 1, .message = "This command is not available yet.\n" };
     return switch (topic.command) {
         .version => if (args.len == 1) .{ .message = versionMessage(version) } else invalid,
         .help => switch (args.len) {
@@ -33,7 +33,7 @@ fn dispatch(args: []const []const u8) Result {
         .add => if (args.len == 2 or args.len == 3) .{ .action = .add } else invalid,
         .link => if (args.len == 2) .{ .action = .link } else invalid,
         .unlink => if (args.len == 2) .{ .action = .unlink } else invalid,
-        .update => if (args.len == 2) unavailable else invalid,
+        .update => if (args.len == 2) .{ .action = .update } else invalid,
     };
 }
 
@@ -44,6 +44,12 @@ pub fn main(init: std.process.Init) !u8 {
         .print => {},
         .add => add.run(init, argv[2], if (argv.len == 4) argv[3] else null) catch |err| {
             result = .{ .status = 1, .message = add.diagnostic(err) };
+        },
+        .update => {
+            result.message = update.run(init, argv[2]) catch |err| {
+                std.debug.print("Cannot update {s}: {s}. Inspect the castle with git status.\n", .{ argv[2], update.diagnostic(err) });
+                return 1;
+            };
         },
         .link, .unlink => link.run(init, argv[2], if (result.action == .link) .link else .unlink) catch |err| {
             result = .{ .status = 1, .message = link.diagnostic(err) };
@@ -56,6 +62,7 @@ pub fn main(init: std.process.Init) !u8 {
 
 // LCOV_EXCL_START
 test {
+    _ = update;
     _ = link;
     _ = add;
     _ = @import("castle.zig");
@@ -69,7 +76,7 @@ test "overview lists each primary command once and labels aliases" {
         try std.testing.expectEqual(1, std.mem.count(u8, result.message, "\n  " ++ name ++ " "));
     }
     try std.testing.expectEqual(6, std.mem.count(u8, result.message, "\n  "));
-    try std.testing.expectEqual(1, std.mem.count(u8, result.message, "[planned]"));
+    try std.testing.expectEqual(0, std.mem.count(u8, result.message, "[planned]"));
     try std.testing.expectEqual(1, std.mem.count(u8, result.message, "(alias clone)"));
     try std.testing.expectEqual(1, std.mem.count(u8, result.message, "(alias pull)"));
 }
@@ -126,10 +133,11 @@ test "version rejects flags and positional arguments with usage" {
     }
 }
 
-test "unlink accepts one castle and update remains unavailable" {
+test "unlink and update accept one castle" {
     try std.testing.expect(dispatch(&.{ "unlink", "work" }).action == .unlink);
     try std.testing.expectEqual(2, dispatch(&.{ "unlink", "work", "extra" }).status);
-    try std.testing.expectEqual(1, dispatch(&.{ "update", "work" }).status);
+    try std.testing.expect(dispatch(&.{ "update", "work" }).action == .update);
+    try std.testing.expectEqual(2, dispatch(&.{ "update", "work", "extra" }).status);
 }
 
 test "add accepts an optional castle name" {
