@@ -3,9 +3,9 @@
 Homesick is a small Zig CLI for managing dotfiles. Each dotfiles repository is
 called a *castle* and lives under `~/.homesick/repos`.
 
-**Homesick is in development.** The development build can add and link
-castles, show command help and print the installed version. Unlinking and
-updating are still planned.
+**Homesick is in development.** You can add castles, link and unlink
+their files, view command help and check the installed version.
+Updating castles is still planned.
 
 If you use Ruby Homesick, keep it installed and run this build by its full
 path to avoid shadowing your existing command.
@@ -125,8 +125,7 @@ Use `homesick link` as a separate step.
 
 ## Link a castle
 
-The development build supports `homesick link <castle>`. In v0.3.0 and
-earlier this command is unavailable. If you already use Ruby Homesick,
+Use `homesick link <castle>` starting with v0.4.0. If you use Ruby Homesick,
 you can reuse your castles in `~/.homesick/repos`. Review the castle's
 `home/` and `.homesick_subdir` before linking. Homesick ignores
 `.homesickrc` and leaves existing links to the same entries in place.
@@ -157,14 +156,34 @@ check the displayed destination and source before answering.
 
 Earlier changes remain if linking stops. Run the command again to resume.
 
-## Planned commands
+## Unlink a castle
 
-Commands marked `[planned]` exit with an error without changing any files.
+The development build supports `homesick unlink <castle>`. In v0.4.0 and
+earlier this command is unavailable.
 
-| Command | Purpose |
-| --- | --- |
-| `homesick unlink <castle>` | Remove links belonging to the castle. |
-| `homesick update <castle>` | Fast-forward a clean castle with no local commits ahead of its upstream. |
+```sh
+homesick unlink work
+```
+
+Homesick uses the same `home/` and `.homesick_subdir` layout as `link`.
+It removes a symlink only when its absolute or relative target matches
+the corresponding entry in this castle. For example, it removes a link
+from `~/.vimrc` to `~/.homesick/repos/work/home/.vimrc` and leaves the
+castle file intact.
+
+Real files, directories, shared parents and links to other castles stay
+in place. Homesick reports skipped paths, including missing destinations
+and links it cannot verify. You can run `unlink` again safely. It stops
+if a shared parent is a symlink or a removal fails.
+
+Unlink before moving or deleting entries in the castle or changing
+`.homesick_subdir`. Homesick checks only the current layout. It leaves
+stale links outside that layout for you to review.
+
+## Planned command
+
+`homesick update <castle>` will fast-forward a clean castle from its upstream.
+For now, `update` and its alias `pull` exit with an error and leave files alone.
 
 Use Git directly inside the castle for commits and pushes. See the
 [roadmap](https://github.com/xentek/homesick/issues/1) for planned work.

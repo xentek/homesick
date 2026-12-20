@@ -3,6 +3,7 @@ const mapping = @import("mapping.zig");
 const Io = std.Io;
 const Dir = Io.Dir;
 const Path = []const u8;
+pub const Mode = enum { link, unlink };
 
 fn confirm(input: *Io.Reader) !bool {
     const line = input.takeDelimiterInclusive('\n') catch return error.NoConfirmation;
@@ -12,19 +13,38 @@ fn confirm(input: *Io.Reader) !bool {
     return std.ascii.eqlIgnoreCase(reply, "y") or std.ascii.eqlIgnoreCase(reply, "yes");
 }
 
-// Keep the original until the new symlink exists. Never replace an entry
-// created by another process while waiting for the user's answer.
-fn replace(io: Io, dir: Dir, name: Path, source: Path, original: Dir.Stat) !void {
-    var random: [16]u8 = undefined;
-    io.random(&random);
-    const backup = ".homesick-replace-" ++ std.fmt.bytesToHex(random, .lower);
-    try dir.renamePreserve(name, dir, backup, io);
-    {
-        errdefer dir.renamePreserve(backup, dir, name, io) catch
-            std.debug.print("Could not restore {s}. Original saved as {s}\n", .{ name, backup });
-        const moved = try dir.statFile(io, backup, .{ .follow_symlinks = false });
+// Move the inspected entry aside and recheck its identity before removing it.
+// A concurrent replacement must survive, even if it appeared after statFile.
+const Saved = struct {
+    dir: Dir,
+    name: Path,
+    backup: [prefix.len + 32]u8,
+
+    const prefix = ".homesick-replace-";
+
+    fn move(io: Io, dir: Dir, name: Path, original: Dir.Stat) !Saved {
+        var random: [16]u8 = undefined;
+        io.random(&random);
+        const saved: Saved = .{ .dir = dir, .name = name, .backup = (prefix ++ std.fmt.bytesToHex(random, .lower)).* };
+        try dir.renamePreserve(name, dir, &saved.backup, io);
+        errdefer saved.restore(io);
+        const moved = try dir.statFile(io, &saved.backup, .{ .follow_symlinks = false });
         if (moved.inode != original.inode or moved.kind != original.kind)
             return error.DestinationChanged;
+        return saved;
+    }
+
+    fn restore(self: *const Saved, io: Io) void {
+        self.dir.renamePreserve(&self.backup, self.dir, self.name, io) catch
+            std.debug.print("Could not restore {s}. Original saved as {s}\n", .{ self.name, self.backup });
+    }
+};
+
+fn replace(io: Io, dir: Dir, name: Path, source: Path, original: Dir.Stat) !void {
+    const saved = try Saved.move(io, dir, name, original);
+    const backup = &saved.backup;
+    {
+        errdefer saved.restore(io);
         try dir.symLink(io, source, name, .{});
     }
     errdefer std.debug.print("Could not finish removing {s}\n", .{backup});
@@ -35,16 +55,42 @@ fn replace(io: Io, dir: Dir, name: Path, source: Path, original: Dir.Stat) !void
     }
 }
 
-fn apply(init: std.process.Init, input: *Io.Reader, root: Dir, path: Path, source: Path) !void {
+fn removeLink(io: Io, arena: std.mem.Allocator, dir: Dir, path: Path, source: Path, existing: ?Dir.Stat) !void {
+    const stat = existing orelse return missing(path);
+    const name = Dir.path.basename(path);
+    if (stat.kind != .sym_link) {
+        std.debug.print("Skipped ~/{s} (not a symlink)\n", .{path});
+        return;
+    }
+    if (!try mapping.matches(io, arena, dir, name, source)) {
+        std.debug.print("Skipped ~/{s} (target does not match this castle)\n", .{path});
+        return;
+    }
+    const saved = try Saved.move(io, dir, name, stat);
+    errdefer saved.restore(io);
+    if (!try mapping.matches(io, arena, dir, &saved.backup, source)) return error.DestinationChanged;
+    try dir.deleteFile(io, &saved.backup);
+    std.debug.print("Unlinked ~/{s}\n", .{path});
+}
+
+fn missing(path: Path) void {
+    std.debug.print("Skipped ~/{s} (missing)\n", .{path});
+}
+
+fn apply(init: std.process.Init, input: *Io.Reader, root: Dir, path: Path, source: Path, mode: Mode) !void {
     const io = init.io;
     const arena = init.arena.allocator();
-    const dir = try mapping.openPath(io, root, Dir.path.dirname(path) orelse "", true);
+    const dir = mapping.openPath(io, root, Dir.path.dirname(path) orelse "", mode == .link) catch |err| {
+        if (mode == .unlink and err == error.FileNotFound) return missing(path);
+        return err;
+    };
     defer dir.close(io);
     const name = Dir.path.basename(path);
     const existing = dir.statFile(io, name, .{ .follow_symlinks = false }) catch |err| switch (err) {
         error.FileNotFound => null,
         else => return err,
     };
+    if (mode == .unlink) return removeLink(io, arena, dir, path, source, existing);
     if (existing) |stat| {
         if (stat.kind == .sym_link and try mapping.matches(io, arena, dir, name, source)) {
             std.debug.print("Already linked ~/{s}\n", .{path});
@@ -67,7 +113,7 @@ fn apply(init: std.process.Init, input: *Io.Reader, root: Dir, path: Path, sourc
     std.debug.print("Linked ~/{s} -> {s}\n", .{ path, source });
 }
 
-pub fn run(init: std.process.Init, castle: Path) !void {
+pub fn run(init: std.process.Init, castle: Path, mode: Mode) !void {
     const io = init.io;
     const arena = init.arena.allocator();
     const home = init.environ_map.get("HOME") orelse return error.InvalidHome;
@@ -91,7 +137,7 @@ pub fn run(init: std.process.Init, castle: Path) !void {
     var input = Io.File.stdin().readerStreaming(io, &buffer);
     for (plan.paths) |path| {
         const source = try Dir.path.join(arena, &.{ plan.source, path });
-        apply(init, &input.interface, root, path, source) catch |err| {
+        apply(init, &input.interface, root, path, source, mode) catch |err| {
             std.debug.print("Stopped at ~/{s}.\n", .{path});
             return err;
         };
@@ -104,11 +150,11 @@ pub fn diagnostic(err: anyerror) []const u8 {
         error.InvalidCastle => "Invalid castle name. Use one directory name.\n",
         error.FileNotFound => "Check the castle, its home/ directory and paths listed in .homesick_subdir.\n",
         error.InvalidSubdirFile, error.InvalidPath => "Invalid castle path or .homesick_subdir. Use relative directories under home/.\n",
-        error.ProtectedStore => "Refusing to link over ~/.homesick.\n",
+        error.ProtectedStore => "Refusing to modify ~/.homesick.\n",
         error.NoConfirmation => "No complete answer received. Conflict left untouched.\n",
         error.Aborted => "Linking cancelled.\n",
-        error.DestinationChanged => "Destination changed while awaiting confirmation. Retry after inspecting it.\n",
-        else => "Cannot link castle. Check permissions and ensure parent directories are real directories.\n",
+        error.DestinationChanged => "Destination changed during the operation. Retry after inspecting it.\n",
+        else => "Cannot change castle links. Check permissions and ensure parent directories are real directories.\n",
     };
 }
 
@@ -134,5 +180,19 @@ test "a changed destination is restored instead of replaced" {
     const contents = try tmp.dir.readFileAlloc(io, "after", std.testing.allocator, .limited(32));
     defer std.testing.allocator.free(contents);
     try std.testing.expectEqualStrings("changed", contents);
+}
+
+test "unlink restores a real file substituted after inspection" {
+    const io = std.testing.io;
+    var tmp = std.testing.tmpDir(.{});
+    defer tmp.cleanup();
+    try tmp.dir.symLink(io, "source", "link", .{});
+    const stat = try tmp.dir.statFile(io, "link", .{ .follow_symlinks = false });
+    try tmp.dir.deleteFile(io, "link");
+    try tmp.dir.writeFile(io, .{ .sub_path = "link", .data = "keep" });
+    try std.testing.expectError(error.DestinationChanged, Saved.move(io, tmp.dir, "link", stat));
+    const contents = try tmp.dir.readFileAlloc(io, "link", std.testing.allocator, .limited(32));
+    defer std.testing.allocator.free(contents);
+    try std.testing.expectEqualStrings("keep", contents);
 }
 // LCOV_EXCL_STOP

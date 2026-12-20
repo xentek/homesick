@@ -7,7 +7,7 @@ const help = @import("help.zig");
 const Result = struct {
     status: u8 = 0,
     message: []const u8 = "",
-    action: enum { print, add, link } = .print,
+    action: enum { print, add, link, unlink } = .print,
 };
 
 fn versionMessage(comptime tag: []const u8) []const u8 {
@@ -32,7 +32,8 @@ fn dispatch(args: []const []const u8) Result {
         },
         .add => if (args.len == 2 or args.len == 3) .{ .action = .add } else invalid,
         .link => if (args.len == 2) .{ .action = .link } else invalid,
-        .unlink, .update => if (args.len == 2) unavailable else invalid,
+        .unlink => if (args.len == 2) .{ .action = .unlink } else invalid,
+        .update => if (args.len == 2) unavailable else invalid,
     };
 }
 
@@ -44,7 +45,7 @@ pub fn main(init: std.process.Init) !u8 {
         .add => add.run(init, argv[2], if (argv.len == 4) argv[3] else null) catch |err| {
             result = .{ .status = 1, .message = add.diagnostic(err) };
         },
-        .link => link.run(init, argv[2]) catch |err| {
+        .link, .unlink => link.run(init, argv[2], if (result.action == .link) .link else .unlink) catch |err| {
             result = .{ .status = 1, .message = link.diagnostic(err) };
         },
     }
@@ -68,7 +69,7 @@ test "overview lists each primary command once and labels aliases" {
         try std.testing.expectEqual(1, std.mem.count(u8, result.message, "\n  " ++ name ++ " "));
     }
     try std.testing.expectEqual(6, std.mem.count(u8, result.message, "\n  "));
-    try std.testing.expectEqual(2, std.mem.count(u8, result.message, "[planned]"));
+    try std.testing.expectEqual(1, std.mem.count(u8, result.message, "[planned]"));
     try std.testing.expectEqual(1, std.mem.count(u8, result.message, "(alias clone)"));
     try std.testing.expectEqual(1, std.mem.count(u8, result.message, "(alias pull)"));
 }
@@ -125,10 +126,10 @@ test "version rejects flags and positional arguments with usage" {
     }
 }
 
-test "planned castle commands are unavailable" {
-    for ([_][]const u8{ "unlink", "update" }) |name| {
-        try std.testing.expectEqual(1, dispatch(&.{ name, "example" }).status);
-    }
+test "unlink accepts one castle and update remains unavailable" {
+    try std.testing.expect(dispatch(&.{ "unlink", "work" }).action == .unlink);
+    try std.testing.expectEqual(2, dispatch(&.{ "unlink", "work", "extra" }).status);
+    try std.testing.expectEqual(1, dispatch(&.{ "update", "work" }).status);
 }
 
 test "add accepts an optional castle name" {

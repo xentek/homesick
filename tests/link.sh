@@ -14,12 +14,16 @@ echo 'touch "$HOME/ran-rc"' >"$castle/.homesickrc"
 printf '.config\n.config\n' >"$castle/.homesick_subdir"
 echo ignored >"$castle/README.md"
 
-run() {
-    set -- "$binary" link "$@"
+invoke() {
+    set -- "$binary" "$@"
     if test -n "${KCOV_DIR:-}"; then
         set -- "$(command -v kcov)" --include-path="$PWD/src" --exclude-region=LCOV_EXCL_START:LCOV_EXCL_STOP "$KCOV_DIR" "$@"
     fi
     PATH=/nonexistent "$@" >"$HOME/out" 2>"$HOME/err"
+}
+
+run() {
+    invoke link "$@"
 }
 
 reject() {
@@ -46,6 +50,23 @@ echo relative >"$src/.config/relative"
 run work </dev/null
 test "$(readlink "$HOME/.config/relative")" = ../.homesick/repos/work/home/.config/relative
 if grep -q 'Replace?' "$HOME/err"; then exit 1; fi
+
+# Round trip, including a relative symlink and an absolute Ruby-style link.
+ln -s "$src/ruby" "$HOME/ruby"
+echo ruby >"$src/ruby"
+invoke unlink work </dev/null
+grep -q 'Unlinked ~/.profile' "$HOME/err"
+for path in .profile plain bin empty ruby '.config/app settings' .config/relative; do
+    test ! -L "$HOME/$path"
+    test ! -e "$HOME/$path"
+done
+test -d "$HOME/.config"
+grep -q keep "$HOME/.config/local"
+grep -q profile "$src/.profile"
+test -d "$src/bin"
+invoke unlink work </dev/null
+grep -q 'Skipped ~/.profile (missing)' "$HOME/err"
+run work </dev/null
 
 # Explicit consent replaces only the conflicting entries, in sorted order.
 mkdir -p "$repos/other/home" "$HOME/tree/child" "$src/tree"
@@ -111,3 +132,51 @@ run empty </dev/null
 mkdir -p "$repos/protected/home/.homesick"
 reject protected </dev/null
 test -d "$repos/work/home"
+
+# A castle only owns links to its current entries. Preserve user replacements,
+# other castles, stale paths and links whose targets cannot be verified.
+unlink "$HOME/foreign"
+ln -s "$repos/other/home/foreign" "$HOME/foreign"
+unlink "$HOME/file"
+echo personal >"$HOME/file"
+unlink "$HOME/tree"
+mkdir "$HOME/tree"
+echo kept >"$HOME/tree/local"
+unlink "$HOME/broken"
+ln -s nowhere/broken "$HOME/broken"
+mv "$src/plain" "$src/renamed"
+ln -s absent "$src/dangling"
+ln -s "$src/dangling" "$HOME/dangling"
+ln -s "$src/file" "$HOME/unrelated"
+invoke unlink work </dev/null
+grep -q 'Skipped ~/foreign' "$HOME/err"
+grep -q 'Skipped ~/broken' "$HOME/err"
+grep -q 'Skipped ~/file' "$HOME/err"
+test ! -L "$HOME/dangling"
+test -L "$src/dangling"
+test -L "$HOME/plain"
+test -L "$HOME/unrelated"
+test "$(readlink "$HOME/broken")" = nowhere/broken
+test "$(readlink "$HOME/foreign")" = "$repos/other/home/foreign"
+grep -q personal "$HOME/file"
+grep -q kept "$HOME/tree/local"
+grep -q new "$src/file"
+grep -q new "$src/foreign"
+grep -q foreign "$repos/other/home/foreign"
+test ! -e "$HOME/ran-rc"
+invoke unlink other </dev/null
+test ! -L "$HOME/foreign"
+grep -q foreign "$repos/other/home/foreign"
+
+# Validate all parents first. Never follow or recreate a shared parent.
+mv "$HOME/shared" "$HOME/moved"
+ln -s "$HOME/moved" "$HOME/shared"
+if invoke unlink bad </dev/null; then exit 1; fi
+test -L "$HOME/aaa"
+test -L "$HOME/moved/deep/item"
+unlink "$HOME/shared"
+invoke unlink bad </dev/null
+test ! -L "$HOME/aaa"
+test ! -e "$HOME/shared"
+test -L "$HOME/moved/deep/item"
+test -z "$(find "$HOME" -name '.homesick-replace-*' -print)"
