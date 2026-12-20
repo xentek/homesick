@@ -27,7 +27,22 @@ check() {
 }
 
 check 0 version
-printf 'homesick %s\n' "$version" | cmp - "$tmp/out"
+printf 'homesick %s\n' "$version" >"$tmp/expected"
+cmp "$tmp/expected" "$tmp/out"
+
+# Exercise the installed binary outside the checkout without HOME or Git.
+cp "$binary" "$tmp/homesick"
+(
+    cd "$tmp"
+    unset HOME KCOV_DIR
+    binary=./homesick
+    check 0 version
+)
+cmp "$tmp/expected" "$tmp/out"
+for arg in extra --help; do
+    check 2 version "$arg"
+    printf 'Usage: homesick version\n' | cmp - "$tmp/err"
+done
 check 0 help
 grep -q 'Usage: homesick' "$tmp/out"
 check 2
