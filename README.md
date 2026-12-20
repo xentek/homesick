@@ -15,7 +15,7 @@ Use Zig 0.17.1 on Linux or macOS. From the repository root, run
 ```sh
 zig build -Doptimize=ReleaseFast
 ./zig-out/bin/homesick version
-# homesick 0.0.0
+# homesick v0.0.0
 ./zig-out/bin/homesick help
 ```
 

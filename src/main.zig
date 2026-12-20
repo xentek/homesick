@@ -55,6 +55,7 @@ test "help lists every command and version uses the build tag" {
     }
     const result = dispatch(&.{"version"});
     try std.testing.expectEqual(0, result.status);
+    try std.testing.expect(std.mem.startsWith(u8, result.message, "homesick v"));
     try std.testing.expectEqualStrings("homesick " ++ version ++ "\n", result.message);
 }
 

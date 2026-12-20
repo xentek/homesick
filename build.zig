@@ -5,7 +5,7 @@ pub fn build(b: *std.Build) !void {
     if (!std.mem.startsWith(u8, tag, "v")) return error.InvalidReleaseTag;
     _ = try std.SemanticVersion.parse(tag[1..]);
     const options = b.addOptions();
-    options.addOption([]const u8, "version", tag[1..]);
+    options.addOption([]const u8, "version", tag);
 
     const module = b.createModule(.{
         .root_source_file = b.path("src/main.zig"),
@@ -20,7 +20,7 @@ pub fn build(b: *std.Build) !void {
     const smoke = b.addSystemCommand(&.{"sh"});
     smoke.addFileArg(b.path("tests/smoke.sh"));
     smoke.addArtifactArg(exe);
-    smoke.addArg(tag[1..]);
+    smoke.addArg(tag);
     const test_step = b.step("test", "Run unit and CLI smoke tests");
     test_step.dependOn(&tests.step);
     test_step.dependOn(&smoke.step);
