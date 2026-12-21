@@ -123,13 +123,6 @@ fn collect(io: std.Io, arena: Allocator, entries: *std.ArrayList(Entry), repos: 
     }
 }
 
-fn storeDir(io: std.Io, root: Dir, store: Str) !?Dir {
-    return castle.openRepos(io, root, store) catch |err| switch (err) {
-        error.FileNotFound => null,
-        else => return err,
-    };
-}
-
 pub fn run(init: std.process.Init, name: ?Str) !Str {
     const io = init.io;
     const arena = init.arena.allocator();
@@ -143,9 +136,9 @@ pub fn run(init: std.process.Init, name: ?Str) !Str {
         return std.fmt.allocPrint(arena, "{s}\n", .{try dir.realPathFileAlloc(io, ".", arena)});
     }
 
-    const current = try storeDir(io, root, castle.current);
+    const current = try castle.storeDir(io, root, castle.current);
     defer if (current) |dir| dir.close(io);
-    const legacy = try storeDir(io, root, castle.legacy);
+    const legacy = try castle.storeDir(io, root, castle.legacy);
     defer if (legacy) |dir| dir.close(io);
     var entries: std.ArrayList(Entry) = .empty;
     if (current) |dir| try collect(io, arena, &entries, dir, legacy, false);

@@ -107,8 +107,8 @@ separately. Use `--` to end option parsing. Aliases take the same options.
 `-q` or `--quiet` hides routine messages. Help, version output, previews,
 prompts, errors and safety warnings remain visible.
 
-Use `-d` or `--dry-run` with `add`, `new`, `open`, `link`, `unlink`, `update` or
-`remove` to print a plan without changing files, links or Git state. Previews never prompt.
+Use `-d` or `--dry-run` with `add`, `new`, `open`, `link`, `unlink`, `update`,
+`remove` or `migrate` to print a plan without changing files, links or Git state. Previews never prompt.
 
 ```sh
 homezick -d add https://github.com/example/dotfiles.git work
@@ -151,7 +151,7 @@ Homezick looks in `~/.homezick/repos` first. Only a missing castle allows
 lookup in `~/.homesick/repos`. Unsafe or unreadable paths stop the command.
 If a name appears in both places, Homezick shows both paths and refuses
 to link, unlink, update or remove that castle. Adding a name already in either
-store also fails. Homezick never moves castles or renames their manifests.
+store also fails. Only `homezick migrate` moves castles or renames their manifests.
 
 The examples below use the new store. For a legacy castle, use its
 existing path under `~/.homesick/repos` when running Git directly.
@@ -187,6 +187,48 @@ status before changing directories.
 ```sh
 castle=$(homezick list "my work") && cd "$castle"
 ```
+
+## Migrate legacy castles
+
+Migration is optional. Keep the old layout if you still use Ruby Homesick.
+Save a preview before migrating, especially if you have several castles.
+
+```sh
+homezick migrate --dry-run
+homezick migrate
+```
+
+Review the plan for **all castles** and type `yes` to proceed. Even with
+`--quiet`, Homezick asks before making changes. It checks the plan again,
+moves each legacy checkout from `~/.homesick/repos` to `~/.homezick/repos`
+and renames root-level `.homesick_subdir` files in both stores to
+`.homezick_subdir`. It leaves rc files alone. Only links that already
+point to their matching castle entries are retargeted, including links
+inside shared directories. Replacement links use absolute paths.
+Unlinked entries stay unlinked. A completed rerun does nothing.
+
+Resolve name collisions and duplicate manifests (even identical copies)
+before retrying. Unsafe paths, linked worktrees and moves across filesystems
+also block migration. Avoid editing castles or links while it runs.
+
+**Renaming a tracked manifest changes Git status** and can break compatibility
+with Ruby Homesick. Homezick preserves the index and local edits. It never
+stages, commits or pushes during migration. Review each affected checkout
+with `git -C "$(homezick list work)" status --short`, replacing `work` with
+the castle name. Expect a deleted old manifest and an untracked new file
+unless Git ignores it.
+
+### Recover an interrupted migration
+
+On failure Homezick tries to undo completed steps in reverse order. After
+a crash or a reported rollback failure, compare `homezick list` with the
+preview. Check affected links with `readlink`. If a checkout moved while
+some links still point to its old location, move that checkout back to its
+original **vacant** path before retrying. Links already pointing to the new
+location will work again after the move. If a link is missing, inspect
+`.homesick-replace-*` backups in its parent directory and restore the
+matching symlink to its vacant name. Never overwrite an existing entry.
+Run `homezick migrate --dry-run` again and verify the remaining changes.
 
 ## Open a shell in a castle
 
