@@ -179,6 +179,20 @@ test "unsupported Ruby commands only print their own guidance" {
     }
 }
 
+test "disabled commands ignore arguments and explain each execution risk" {
+    for ([_][]const u8{ "exec", "exec_all", "rc" }, [_][]const u8{ "one castle", "all castles", ".homesickrc" }) |name, reason| {
+        const result = dispatch(&.{name});
+        try std.testing.expectEqual(2, result.status);
+        try std.testing.expect(result.action == .print);
+        try std.testing.expect(std.mem.indexOf(u8, result.message, reason) != null);
+        try expectSameResult(result, dispatch(&.{ "--force", name, "work", "--", "private" }));
+        try expectSameResult(result, dispatch(&.{ name, "--dry-run", "private" }));
+        const topic = dispatch(&.{ "help", name });
+        try std.testing.expectEqual(0, topic.status);
+        try std.testing.expectEqualStrings(result.message, topic.message);
+    }
+}
+
 test "help rejects unknown topics and excess arguments" {
     const unknown = dispatch(&.{ "help", "unknown" });
     try std.testing.expectEqual(2, unknown.status);

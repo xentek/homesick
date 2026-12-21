@@ -111,6 +111,16 @@ and linking it back. Invoking any of these five commands directly prints
 guidance on stderr and exits with status 2. Homezick never runs the
 suggested commands for you.
 
+### Disabled execution commands
+
+Ruby Homesick ran user-supplied commands in one castle with `exec` or
+across all castles with `exec_all`. Its `rc` command evaluated Ruby from
+a castle’s `.homesickrc`. Homezick disables all three, including with
+`--force` or `--dry-run`. Use `homezick help rc` for guidance.
+
+For repeatable setup, review the steps you need and put them in a wrapper
+script you control. Have the script call Homezick explicitly.
+
 ## Runtime options
 
 Place flags before or after the command or its arguments. Write each flag
