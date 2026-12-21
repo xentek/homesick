@@ -112,7 +112,12 @@ os.execv("/bin/sh", ["sh", "-c", "cat installer.sh | /bin/sh"])
                 if time.monotonic() >= deadline:
                     self.fail(f"Installer timed out. Output was {output!r}")
                 if select.select([master], [], [], 0.1)[0]:
-                    output.extend(os.read(master, 4096))
+                    chunk = os.read(master, 4096)
+                    # macOS keeps reporting the master as readable at EOF.
+                    if not chunk:
+                        proc.wait(timeout=3)
+                        break
+                    output.extend(chunk)
                     if output.endswith(b"[y/N] "):
                         answer = next(replies, None)
                         self.assertIsNotNone(answer, output)
