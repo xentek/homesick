@@ -8,6 +8,13 @@ decisions inside `homezick open <castle>`. Requests and pull requests to
 implement these commands will likely be closed. Improvements to their
 guidance are welcome.
 
+## Disabled execution commands
+
+Homezick excludes `exec`, `exec_all` and `rc`. Running caller-supplied
+commands in checkouts or evaluating repository hooks can execute code
+outside the user's control. Issues and PRs to implement these commands
+will be closed. Keep diagnostics independent of arguments and castle files.
+
 ## From issue to merge
 
 1. Start from an issue and create a branch. For v0.0.0, branch from and open
