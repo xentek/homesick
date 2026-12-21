@@ -1,15 +1,14 @@
+![Homezick](site/static/images/homezick.svg)
+
 # Homezick
 
-Homezick (pronounced “homesick”) is a small Zig CLI for managing dotfiles.
-Each dotfiles repository is called a *castle*.
-New castles live under `~/.homezick/repos`.
+**Every $HOME is a $CASTLE**
 
-**Homezick is in development.** Add a castle, link its dotfiles into your
-home directory and update it from Git. You can unlink it later without
-removing the repository.
-
-You can install `homezick` alongside Ruby Homesick. Existing castles in
-`~/.homesick/repos` keep working without migration.
+Homezick (pronounced “homesick”) is a small dotfile manager inspired by
+[Ruby Homesick](https://github.com/technicalpickles/homesick). Written in Zig,
+it ships as a standalone executable for Linux and macOS on x86_64 and ARM64.
+Install system Git for cloning, creating, listing repository remotes, updating
+and safely removing castles. Linking and unlinking work without Git.
 
 ## Install or upgrade
 
@@ -21,7 +20,7 @@ You can [review the installer](https://github.com/xentek/homezick/blob/main/inst
 first, or save it and run `sh installer.sh`.
 
 ```sh
-curl -qfsSL --proto '=https' --proto-redir '=https' https://raw.githubusercontent.com/xentek/homezick/main/installer.sh | sh
+curl -qfsSL --proto '=https' --proto-redir '=https' https://xentek.github.io/homezick/installer.sh | sh
 ```
 
 The installer prefers `~/.local/bin/homezick` and can offer `~/bin` if
@@ -44,6 +43,53 @@ The installer checks the archive against the same release's `SHA256SUMS`
 and checks the executable's version before and after installation. This
 detects corruption. Anyone able to replace both the archive and its
 checksum could bypass that check. [Signature verification is planned](https://github.com/xentek/homezick/issues/40).
+
+## How castles work
+
+A *castle* is a Git repository containing the files you want in your home
+directory. For example, a castle named `work` might contain
+
+```text
+work/
+├── .homezick_subdir
+└── home/
+    ├── .vimrc
+    └── .config/
+        └── nvim/
+            └── init.lua
+```
+
+Put `.config` on its own line in `work/.homezick_subdir`. Running
+`homezick link work` creates these symbolic links.
+
+| File or directory in the castle | Link in your home |
+| --- | --- |
+| `work/home/.vimrc` | `~/.vimrc` |
+| `work/home/.config/nvim` | `~/.config/nvim` |
+
+The manifest keeps `~/.config` as a real shared directory so other
+applications can keep their own settings there. Without the manifest,
+Homezick would link the entire `.config` directory. Editing a linked
+file edits the original inside the castle.
+
+Both stores accept `.homezick_subdir` and Ruby's `.homesick_subdir` at the
+castle root. When both exist, they must have identical contents for linking
+and unlinking. Homezick prefers `.homezick_subdir`. Castle `.homesickrc`
+files are ignored because executing Ruby hooks from a repository can run
+arbitrary code on your machine.
+
+## Castle locations
+
+Homezick looks in `~/.homezick/repos` first. Only a missing castle allows
+lookup in `~/.homesick/repos`. Unsafe or unreadable paths stop the command.
+If a name appears in both places, Homezick shows both paths and refuses
+to link, unlink, update or remove that castle. Adding a name already in either
+store also fails. Only `homezick migrate` moves castles or renames their manifests.
+
+The examples below use the new store. For a legacy castle, use its
+existing path under `~/.homesick/repos` when running Git directly.
+
+## Manual installation and source builds
 
 ### Install manually
 
@@ -72,7 +118,8 @@ in place of `sha256sum -c`.
 
 ```sh
 archive=$(echo homezick-v*.tar.gz)
-awk -v name="$archive" '$2 == name' SHA256SUMS | sha256sum -c - &&
+awk -v name="$archive" '$2 == name { print; count++ } END { if (count != 1) exit 1 }' SHA256SUMS > archive.sha256 &&
+  sha256sum -c archive.sha256 &&
   tar -xzf "$archive" homezick &&
   ./homezick version
 ```
@@ -90,13 +137,13 @@ homezick version
 
 Add the export to your shell profile to keep it across sessions.
 
-## Check the installed version
+### Check the installed version
 
 Run `homezick version` to print the program name and full tag embedded at
 build time, including any prerelease or build suffix such as `v1.2.3-rc.1+build.2`. It works offline
 without Git, a checkout or `HOME`. It accepts no positional arguments.
 
-## Build and try it
+### Build and try it
 
 Use Zig 0.17.1 on Linux or macOS. From the repository root, run
 
@@ -116,6 +163,321 @@ cp -i zig-out/bin/homezick "$HOME/.local/bin/homezick"
 ```
 
 Include `$HOME/.local/bin` in your `PATH` to run `homezick` from any directory.
+
+## Manage your dotfiles
+
+The following commands use a castle named `work`. Substitute your own repository URL and castle name.
+
+## Add a castle
+
+Use `homezick add <git-repo> [castle]`. Install Git
+on your PATH and set `HOME` to an absolute directory. Homezick uses your existing Git
+authentication and transport settings.
+
+```sh
+homezick add https://github.com/example/dotfiles.git
+homezick add ../dotfiles.git work
+```
+
+The first example uses Git's default name and creates
+`~/.homezick/repos/dotfiles`. The second resolves the local path from
+the directory where you ran Homezick and stores the checkout in
+`~/.homezick/repos/work`. The alias `homezick clone` takes the same arguments.
+
+Choose a single directory name without a leading dash. The names `.`, `..`
+and `.git` are reserved. Homezick refuses existing destinations, even empty
+directories and symlinks. Both stores and their `repos` directories must
+be real directories.
+
+Adding a castle leaves its `.homesickrc` untouched and creates no links.
+Use `homezick link` as a separate step.
+
+## Link a castle
+
+Use `homezick link <castle>`. Review the castle's `home/` and subdirectory
+manifest before linking. Homezick ignores `.homesickrc` and leaves existing
+links to the same entries in place.
+
+```sh
+homezick link work --dry-run
+homezick link work
+```
+
+To share a directory, put its path relative to `home/` on a line in
+`~/.homezick/repos/work/.homezick_subdir`. For example, listing `.config`
+keeps `~/.config` a real directory and links each child such as
+`~/.config/nvim`. Other files in `~/.config` stay in place. Listing only
+`.config/app` links its children and skips its siblings. List both levels
+to include those siblings too. Missing shared directories in the castle
+and symlinked parent directories stop linking.
+
+**Replacing a real directory deletes its entire contents.** At a conflict,
+check the displayed destination and source before answering.
+
+- Type `y` or `yes` to replace the entry. Replacing a symlink leaves its
+  target intact.
+- Press Enter or type `n` to keep the entry and continue.
+- Type `q` to stop. Closed input also stops the command at a conflict.
+
+Earlier changes remain if linking stops. Run the command again to resume.
+
+## List castles
+
+Run `homezick list` to see both stores in one table, sorted by name.
+The columns show the name, Git remote, absolute path and migration status.
+Homezick prefers `origin`, falling back to the first configured remote.
+It omits URL user information, query strings and fragments. A castle
+without a remote shows `(none)`. If Git cannot read the configuration,
+the remote shows `(unavailable)`. Listing never fetches or creates directories.
+
+Castles in the old store or with an old manifest are marked `legacy`.
+The warning is yellow on a terminal unless `NO_COLOR` is set. Redirected
+output has no color. A name or manifest collision, unsafe metadata or
+an external Git directory shows as `blocked`. This is a preliminary
+check. Listing never moves files or changes links.
+
+Give a name to print just the selected absolute path and a newline.
+This works without Git, including when the path contains spaces.
+
+```sh
+homezick list work
+cd "$(homezick list work)"
+```
+
+If the name occurs in both stores, the new store comes first in the table.
+A named lookup selects that copy and warns on stderr. A missing castle
+returns a nonzero status with an error on stderr. In scripts, check the
+status before changing directories.
+
+```sh
+castle=$(homezick list "my work") && cd "$castle"
+```
+
+## Open a shell in a castle
+
+Run `homezick open work` to start an interactive shell in the root of
+the `work` castle. Type `exit` to return to your original shell.
+`homezick cd work` is an alias for the same command.
+
+```sh
+homezick open --dry-run work
+homezick open work
+```
+
+Set `SHELL` to an absolute executable path such as `/bin/zsh`, without
+arguments. Homezick launches it directly with `-i` and returns its exit
+status. Your normal shell startup settings apply. Homezick ignores
+castle hooks. A dry run prints the shell and directory without starting it.
+
+A child shell cannot change its parent's working directory. To stay
+in your current shell and change directories there, use
+`cd "$(homezick list work)"`.
+
+## Update a castle
+
+Use `homezick update <castle>` with a version of Git that supports
+`git fetch --porcelain`. The castle must be a Git working tree with a
+checked-out branch tracking exactly one branch on `origin`.
+
+```sh
+homezick update work
+```
+
+Homezick checks for local changes, fetches the tracked branch and
+compares the exact fetched commit with the local branch. Fetching may
+refresh remote-tracking metadata even when the update stops.
+
+- **Already current** — the command succeeds without changing the checkout.
+- **Behind** — Homezick rechecks the branch, tracking configuration and
+  working files, then fast-forwards to the fetched commit.
+- **Ahead or diverged** — Homezick refuses the update, even if Git could
+  merge the changes automatically.
+
+Staged, unstaged, untracked or conflicted files, dirty submodules and
+unfinished Git operations block the update. Homezick also refuses hidden
+index changes such as `skip-worktree` or `assume-unchanged` entries and
+checks for ignored files an update could overwrite.
+
+`homezick pull` is an alias for `homezick update`. Neither command creates a
+merge commit, rebases, stashes, pushes or changes your links. Existing
+symlinks reflect changes to their targets. Run `homezick link work` to
+link new entries and review stale links if the castle layout changed.
+
+If an update stops, inspect the castle directly before retrying.
+
+```sh
+cd ~/.homezick/repos/work
+git status
+git branch -vv
+```
+
+Use Git directly inside the castle for commits, pushes and conflict resolution.
+
+## Unlink a castle
+
+Use `homezick unlink <castle>`.
+
+```sh
+homezick unlink work
+```
+
+Homezick uses the same `home/` and subdirectory manifest as `link`.
+It removes a symlink only when its absolute or relative target matches
+the corresponding entry in this castle. For example, it removes a link
+from `~/.vimrc` to `~/.homezick/repos/work/home/.vimrc` and leaves the
+castle file intact.
+
+Real files, directories, shared parents and links to other castles stay
+in place. Homezick reports skipped paths, including missing destinations
+and links it cannot verify. You can run `unlink` again safely. It stops
+if a shared parent is a symlink or a removal fails.
+
+Unlink before moving or deleting entries in the castle or changing
+the manifest. Homezick checks only the current layout. It leaves
+stale links outside that layout for you to review.
+
+## Remove a local castle
+
+**Removal deletes the local checkout, including its Git metadata.**
+Back up anything you need first, including custom Git configuration and
+hooks. To keep the checkout and remove only its links, use `unlink`.
+
+```sh
+homezick remove work --dry-run
+homezick remove work
+```
+
+The preview checks local files and cached Git refs offline. A real removal
+also reads live refs from `origin` without fetching or changing the remote.
+Homezick shows the absolute checkout path and the matching links. Type
+`yes` or `y` and press Enter to confirm. Any other answer, including EOF,
+cancels. Quiet mode keeps the plan and prompt visible. `--force` is rejected.
+
+Homezick requires a clean, standalone full clone with an upstream on
+`origin`. Local branches must match their same-named tracking refs.
+Branches, tags and cached origin refs must match the live remote. Even a
+checkout behind its remote can fail this check. Removal also stops for
+ignored or untracked files, hidden index entries, stashes, unreachable
+objects, unfinished Git operations, submodules or linked worktrees.
+
+If removal stops, inspect the checkout before deciding what to back up.
+
+```sh
+git -C "$(homezick list work)" status --ignored
+git -C "$(homezick list work)" branch -avv
+git -C "$(homezick list work)" stash list
+```
+
+After confirmation Homezick checks the checkout and links again. Only
+links to the castle's current entries are removed. Shared directories,
+unrelated files and other symlinks stay in place. If an unlink fails,
+Homezick stops and reports how many links it removed. The checkout stays
+available so you can inspect it and use `homezick link work` to restore
+missing links.
+
+## Create a castle
+
+Run `homezick new work` to create
+`~/.homezick/repos/work/home/.homezick-example` and initialize Git at the castle
+root. The placeholder contains one line.
+
+```text
+# replace this file with one or more dotfiles or directories.
+```
+
+Try linking the example before adding your own dotfiles.
+
+```sh
+homezick link work
+ls -l ~/.homezick-example
+cat ~/.homezick-example
+homezick unlink work
+```
+
+Unlinking removes the symlink and keeps the example in the castle.
+Replace it with one or more dotfiles or directories, then link again.
+For example, put your Vim configuration in `home/.vimrc`. The `new`
+command creates no README, commit, remote or links.
+
+### Share a directory
+
+Use `--subdir` when creating a castle to share `.config`. The following
+example creates a new castle called `editor`.
+
+```sh
+homezick new editor --subdir
+mkdir ~/.homezick/repos/editor/home/.config/nvim
+homezick link editor
+```
+
+The placeholder goes in `home/.config/.homezick-example` instead of directly
+under `home/`. The castle's `.homezick_subdir` records `.config`. The `link` command
+creates symlinks for `~/.config/.homezick-example` and `~/.config/nvim`.
+It creates `~/.config` as a private directory if missing and keeps
+existing siblings in place.
+
+Use `--subdir=.local` to choose another hidden directory. Supply one
+directory name starting with a dot. Homezick creates the scaffold
+directories with owner-only access (`0700`) and the placeholder and
+manifest with mode `0600`. Existing directory permissions are unchanged.
+
+### Choose an external location
+
+```sh
+homezick new work ~/src
+```
+
+The optional path is the **parent** directory, so this creates
+`~/src/work`. The alias `homezick generate` also takes a castle name and
+optional parent. Ruby Homesick's `generate` takes a single path instead.
+Missing parent directories are created. Existing destinations, symlinked
+parents and `..` components are refused. Use `--dry-run` to preview first.
+
+External repositories are outside managed discovery. After committing
+your files with Git, run `homezick add ~/src/work work` to clone the
+committed contents into the managed store.
+
+## Migrate legacy castles
+
+Migration is optional. Keep the old layout if you still use Ruby Homesick.
+Save a preview before migrating, especially if you have several castles.
+
+```sh
+homezick migrate --dry-run
+homezick migrate
+```
+
+Review the plan for **all castles** and type `yes` to proceed. Even with
+`--quiet`, Homezick asks before making changes. It checks the plan again,
+moves each legacy checkout from `~/.homesick/repos` to `~/.homezick/repos`
+and renames root-level `.homesick_subdir` files in both stores to
+`.homezick_subdir`. It leaves rc files alone. Only links that already
+point to their matching castle entries are retargeted, including links
+inside shared directories. Replacement links use absolute paths.
+Unlinked entries stay unlinked. A completed rerun does nothing.
+
+Resolve name collisions and duplicate manifests (even identical copies)
+before retrying. Unsafe paths, linked worktrees and moves across filesystems
+also block migration. Avoid editing castles or links while it runs.
+
+**Renaming a tracked manifest changes Git status** and can break compatibility
+with Ruby Homesick. Homezick preserves the index and local edits. It never
+stages, commits or pushes during migration. Review each affected checkout
+with `git -C "$(homezick list work)" status --short`, replacing `work` with
+the castle name. Expect a deleted old manifest and an untracked new file
+unless Git ignores it.
+
+### Recover an interrupted migration
+
+On failure Homezick tries to undo completed steps in reverse order. After
+a crash or a reported rollback failure, compare `homezick list` with the
+preview. Check affected links with `readlink`. If a checkout moved while
+some links still point to its old location, move that checkout back to its
+original **vacant** path before retrying. Links already pointing to the new
+location will work again after the move. If a link is missing, inspect
+`.homesick-replace-*` backups in its parent directory and restore the
+matching symlink to its vacant name. Never overwrite an existing entry.
+Run `homezick migrate --dry-run` again and verify the remaining changes.
 
 ## Get help
 
@@ -201,356 +563,11 @@ Replace `-p` or `--pretend` with `--dry-run`. Homezick rejects those old
 spellings and the removed `--no-pretend`, `--skip-pretend`, `--skip-skip`
 and `--skip-quiet` flags with status 2.
 
-## Castle locations
-
-Homezick looks in `~/.homezick/repos` first. Only a missing castle allows
-lookup in `~/.homesick/repos`. Unsafe or unreadable paths stop the command.
-If a name appears in both places, Homezick shows both paths and refuses
-to link, unlink, update or remove that castle. Adding a name already in either
-store also fails. Only `homezick migrate` moves castles or renames their manifests.
-
-The examples below use the new store. For a legacy castle, use its
-existing path under `~/.homesick/repos` when running Git directly.
-
-## List castles
-
-Run `homezick list` to see both stores in one table, sorted by name.
-The columns show the name, Git remote, absolute path and migration status.
-Homezick prefers `origin`, falling back to the first configured remote.
-It omits URL user information, query strings and fragments. A castle
-without a remote shows `(none)`. If Git cannot read the configuration,
-the remote shows `(unavailable)`. Listing never fetches or creates directories.
-
-Castles in the old store or with an old manifest are marked `legacy`.
-The warning is yellow on a terminal unless `NO_COLOR` is set. Redirected
-output has no color. A name or manifest collision, unsafe metadata or
-an external Git directory shows as `blocked`. This is a preliminary
-check. Listing never moves files or changes links.
-
-Give a name to print just the selected absolute path and a newline.
-This works without Git, including when the path contains spaces.
-
-```sh
-homezick list work
-cd "$(homezick list work)"
-```
-
-If the name occurs in both stores, the new store comes first in the table.
-A named lookup selects that copy and warns on stderr. A missing castle
-returns a nonzero status with an error on stderr. In scripts, check the
-status before changing directories.
-
-```sh
-castle=$(homezick list "my work") && cd "$castle"
-```
-
-## Migrate legacy castles
-
-Migration is optional. Keep the old layout if you still use Ruby Homesick.
-Save a preview before migrating, especially if you have several castles.
-
-```sh
-homezick migrate --dry-run
-homezick migrate
-```
-
-Review the plan for **all castles** and type `yes` to proceed. Even with
-`--quiet`, Homezick asks before making changes. It checks the plan again,
-moves each legacy checkout from `~/.homesick/repos` to `~/.homezick/repos`
-and renames root-level `.homesick_subdir` files in both stores to
-`.homezick_subdir`. It leaves rc files alone. Only links that already
-point to their matching castle entries are retargeted, including links
-inside shared directories. Replacement links use absolute paths.
-Unlinked entries stay unlinked. A completed rerun does nothing.
-
-Resolve name collisions and duplicate manifests (even identical copies)
-before retrying. Unsafe paths, linked worktrees and moves across filesystems
-also block migration. Avoid editing castles or links while it runs.
-
-**Renaming a tracked manifest changes Git status** and can break compatibility
-with Ruby Homesick. Homezick preserves the index and local edits. It never
-stages, commits or pushes during migration. Review each affected checkout
-with `git -C "$(homezick list work)" status --short`, replacing `work` with
-the castle name. Expect a deleted old manifest and an untracked new file
-unless Git ignores it.
-
-### Recover an interrupted migration
-
-On failure Homezick tries to undo completed steps in reverse order. After
-a crash or a reported rollback failure, compare `homezick list` with the
-preview. Check affected links with `readlink`. If a checkout moved while
-some links still point to its old location, move that checkout back to its
-original **vacant** path before retrying. Links already pointing to the new
-location will work again after the move. If a link is missing, inspect
-`.homesick-replace-*` backups in its parent directory and restore the
-matching symlink to its vacant name. Never overwrite an existing entry.
-Run `homezick migrate --dry-run` again and verify the remaining changes.
-
-## Open a shell in a castle
-
-Run `homezick open work` to start an interactive shell in the root of
-the `work` castle. Type `exit` to return to your original shell.
-`homezick cd work` is an alias for the same command.
-
-```sh
-homezick open --dry-run work
-homezick open work
-```
-
-Set `SHELL` to an absolute executable path such as `/bin/zsh`, without
-arguments. Homezick launches it directly with `-i` and returns its exit
-status. Your normal shell startup settings apply. Homezick ignores
-castle hooks. A dry run prints the shell and directory without starting it.
-
-A child shell cannot change its parent's working directory. To stay
-in your current shell and change directories there, use
-`cd "$(homezick list work)"`.
-
-## Create a castle
-
-Run `homezick new work` to create
-`~/.homezick/repos/work/home/.homezick-example` and initialize Git at the castle
-root. The placeholder contains one line.
-
-```text
-# replace this file with one or more dotfiles or directories.
-```
-
-Try linking the example before adding your own dotfiles.
-
-```sh
-homezick link work
-ls -l ~/.homezick-example
-cat ~/.homezick-example
-homezick unlink work
-```
-
-Unlinking removes the symlink and keeps the example in the castle.
-Replace it with one or more dotfiles or directories, then link again.
-For example, put your Vim configuration in `home/.vimrc`. The `new`
-command creates no README, commit, remote or links.
-
-### Share a directory
-
-Use `--subdir` when creating a castle to share `.config`. The following
-example creates a new castle called `editor`.
-
-```sh
-homezick new editor --subdir
-mkdir ~/.homezick/repos/editor/home/.config/nvim
-homezick link editor
-```
-
-The placeholder goes in `home/.config/.homezick-example` instead of directly
-under `home/`. The castle's `.homezick_subdir` records `.config`. The `link` command
-creates symlinks for `~/.config/.homezick-example` and `~/.config/nvim`.
-It creates `~/.config` as a private directory if missing and keeps
-existing siblings in place.
-
-Use `--subdir=.local` to choose another hidden directory. Supply one
-directory name starting with a dot. Homezick creates the scaffold
-directories with owner-only access (`0700`) and the placeholder and
-manifest with mode `0600`. Existing directory permissions are unchanged.
-
-### Choose an external location
-
-```sh
-homezick new work ~/src
-```
-
-The optional path is the **parent** directory, so this creates
-`~/src/work`. The alias `homezick generate` also takes a castle name and
-optional parent. Ruby Homesick's `generate` takes a single path instead.
-Missing parent directories are created. Existing destinations, symlinked
-parents and `..` components are refused. Use `--dry-run` to preview first.
-
-External repositories are outside managed discovery. After committing
-your files with Git, run `homezick add ~/src/work work` to clone the
-committed contents into the managed store.
-
-## Add a castle
-
-Use `homezick add <git-repo> [castle]`. Install Git
-on your PATH and set `HOME` to an absolute directory. Homezick uses your existing Git
-authentication and transport settings.
-
-```sh
-homezick add https://github.com/example/dotfiles.git
-homezick add ../dotfiles.git work
-```
-
-The first example uses Git's default name and creates
-`~/.homezick/repos/dotfiles`. The second resolves the local path from
-the directory where you ran Homezick and stores the checkout in
-`~/.homezick/repos/work`. The alias `homezick clone` takes the same arguments.
-
-Choose a single directory name without a leading dash. The names `.`, `..`
-and `.git` are reserved. Homezick refuses existing destinations, even empty
-directories and symlinks. Both stores and their `repos` directories must
-be real directories.
-
-Adding a castle leaves its `.homesickrc` untouched and creates no links.
-Use `homezick link` as a separate step.
-
-## Link a castle
-
-Use `homezick link <castle>`. Review the castle's `home/` and subdirectory
-manifest before linking. Homezick ignores `.homesickrc` and leaves existing
-links to the same entries in place.
-
-```sh
-homezick link work
-```
-
-Homezick links each file or directory directly under the castle's `home/`
-into your home directory, including hidden entries. For example, `~/.vimrc`
-points to `~/.homezick/repos/work/home/.vimrc`. Editing it edits the castle.
-
-To share a directory, put its path relative to `home/` on a line in
-`~/.homezick/repos/work/.homezick_subdir`. For example, listing `.config`
-keeps `~/.config` a real directory and links each child such as
-`~/.config/nvim`. Other files in `~/.config` stay in place. Listing only
-`.config/app` links its children and skips its siblings. List both levels
-to include those siblings too. Missing shared directories in the castle
-and symlinked parent directories stop linking.
-
-Both stores also accept `.homesick_subdir` at the castle root. If both
-manifest files exist, they must be byte-for-byte identical. Homezick uses
-`.homezick_subdir` when they match. Otherwise `link` and `unlink` stop
-before changing anything.
-
-**Replacing a real directory deletes its entire contents.** At a conflict,
-check the displayed destination and source before answering.
-
-- Type `y` or `yes` to replace the entry. Replacing a symlink leaves its
-  target intact.
-- Press Enter or type `n` to keep the entry and continue.
-- Type `q` to stop. Closed input also stops the command at a conflict.
-
-Earlier changes remain if linking stops. Run the command again to resume.
-
-## Unlink a castle
-
-Use `homezick unlink <castle>`.
-
-```sh
-homezick unlink work
-```
-
-Homezick uses the same `home/` and subdirectory manifest as `link`.
-It removes a symlink only when its absolute or relative target matches
-the corresponding entry in this castle. For example, it removes a link
-from `~/.vimrc` to `~/.homezick/repos/work/home/.vimrc` and leaves the
-castle file intact.
-
-Real files, directories, shared parents and links to other castles stay
-in place. Homezick reports skipped paths, including missing destinations
-and links it cannot verify. You can run `unlink` again safely. It stops
-if a shared parent is a symlink or a removal fails.
-
-Unlink before moving or deleting entries in the castle or changing
-the manifest. Homezick checks only the current layout. It leaves
-stale links outside that layout for you to review.
-
-## Update a castle
-
-Use `homezick update <castle>` with a version of Git that supports
-`git fetch --porcelain`. The castle must be a Git working tree with a
-checked-out branch tracking exactly one branch on `origin`.
-
-```sh
-homezick update work
-```
-
-Homezick checks for local changes, fetches the tracked branch and
-compares the exact fetched commit with the local branch. Fetching may
-refresh remote-tracking metadata even when the update stops.
-
-- **Already current** — the command succeeds without changing the checkout.
-- **Behind** — Homezick rechecks the branch, tracking configuration and
-  working files, then fast-forwards to the fetched commit.
-- **Ahead or diverged** — Homezick refuses the update, even if Git could
-  merge the changes automatically.
-
-Staged, unstaged, untracked or conflicted files, dirty submodules and
-unfinished Git operations block the update. Homezick also refuses hidden
-index changes such as `skip-worktree` or `assume-unchanged` entries and
-checks for ignored files an update could overwrite.
-
-`homezick pull` is an alias for `homezick update`. Neither command creates a
-merge commit, rebases, stashes, pushes or changes your links. Existing
-symlinks reflect changes to their targets. Run `homezick link work` to
-link new entries and review stale links if the castle layout changed.
-
-If an update stops, inspect the castle directly before retrying.
-
-```sh
-cd ~/.homezick/repos/work
-git status
-git branch -vv
-```
-
-Use Git directly inside the castle for commits, pushes and conflict resolution.
-
-## Remove a local castle
-
-**Removal deletes the local checkout, including its Git metadata.**
-Back up anything you need first, including custom Git configuration and
-hooks. To keep the checkout and remove only its links, use `unlink`.
-
-```sh
-homezick remove work --dry-run
-homezick remove work
-```
-
-The preview checks local files and cached Git refs offline. A real removal
-also reads live refs from `origin` without fetching or changing the remote.
-Homezick shows the absolute checkout path and the matching links. Type
-`yes` or `y` and press Enter to confirm. Any other answer, including EOF,
-cancels. Quiet mode keeps the plan and prompt visible. `--force` is rejected.
-
-Homezick requires a clean, standalone full clone with an upstream on
-`origin`. Local branches must match their same-named tracking refs.
-Branches, tags and cached origin refs must match the live remote. Even a
-checkout behind its remote can fail this check. Removal also stops for
-ignored or untracked files, hidden index entries, stashes, unreachable
-objects, unfinished Git operations, submodules or linked worktrees.
-
-If removal stops, inspect the checkout before deciding what to back up.
-
-```sh
-git -C "$(homezick list work)" status --ignored
-git -C "$(homezick list work)" branch -avv
-git -C "$(homezick list work)" stash list
-```
-
-After confirmation Homezick checks the checkout and links again. Only
-links to the castle's current entries are removed. Shared directories,
-unrelated files and other symlinks stay in place. If an unlink fails,
-Homezick stops and reports how many links it removed. The checkout stays
-available so you can inspect it and use `homezick link work` to restore
-missing links.
-
-## Development
-
-```sh
-zig fmt --check build.zig src
-zig build test
-```
-
-The test step requires Git and Python 3. It runs Zig unit tests and CLI
-tests using disposable homes and local repositories. Release builds
-take the annotated tag as a build option, for example `zig build -Doptimize=ReleaseFast -Dtag=v0.0.0`.
-
-See [Contributing](CONTRIBUTING.md) for the PR workflow, local CI checks
-and Linux line coverage instructions. The coverage target is at least 70%.
-
-## Maintainer releases
-
-Squash merge via a PR, wait for CI on `main`, then push one annotated
-`vX.Y.Z` tag per commit. GitHub Actions repeats the checks, tests all four
-archives on native runners and publishes them with SHA-256 checksums.
-Only plain versions become Latest. See the [tagging and retry instructions](CONTRIBUTING.md#publish-a-release).
+## Further reading
+
+Read the [Homezick website](https://xentek.github.io/homezick/) for the
+installation and command guides, or [Contributing](CONTRIBUTING.md) for
+developer setup, tests, coverage and release procedures.
 
 ## License
 

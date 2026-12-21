@@ -71,15 +71,16 @@ a new PR and version.
 
 ## Run the checks locally
 
-Use the Zig version in `.zigversion`. When upgrading it, update the Linux
+Install Git, Python 3 and the Zig version in `.zigversion`. The test step runs Zig unit tests and CLI tests using disposable homes and local repositories. When upgrading Zig, update the Linux
 archive checksum in the CI workflow too.
 
 ```sh
-bash tests/subjects.sh 'chore: update tooling' origin/release/v0.0.0 HEAD
+bash tests/subjects.sh 'chore: update tooling' origin/main HEAD
 zig fmt --check build.zig src
 zig build
 zig build test --summary all
 python3 -B tests/release.py
+python3 -B tests/installer.py
 ```
 
 Substitute the actual PR title and target branch. GitHub Actions runs these
