@@ -1,4 +1,5 @@
 const std = @import("std");
+const help = @import("help.zig");
 const Str = []const u8;
 
 pub const Options = struct {
@@ -33,6 +34,10 @@ pub fn parse(args: []const Str) Parsed {
     var literal = false;
     for (args) |arg| {
         if (literal or !std.mem.startsWith(u8, arg, "-")) {
+            // Ruby flags and operands after an unsupported command are opaque.
+            if (parsed.count == 0) {
+                if (help.guidance(arg)) |message| return .{ .problem = message };
+            }
             if (parsed.count == parsed.positional.len) return .{ .problem = "Too many arguments. Run 'homezick help'.\n" };
             parsed.positional[parsed.count] = arg;
             parsed.count += 1;
@@ -63,7 +68,7 @@ pub fn parse(args: []const Str) Parsed {
                     return .{ .problem = flag ++ " was deprecated and removed from Homezick.\n" };
             }
             if (parsed.count != 0) {
-                if (@import("help.zig").lookup(parsed.positional[0])) |topic| return .{ .problem = topic.usage };
+                if (help.lookup(parsed.positional[0])) |topic| return .{ .problem = topic.usage };
             }
             return .{ .problem = "Unknown or misplaced flag. Run 'homezick help'.\n" };
         }

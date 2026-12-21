@@ -1,5 +1,13 @@
 # Contributing to Homezick
 
+## Git workflow scope
+
+The Ruby commands `push`, `commit`, `track`, `diff` and `status` are
+intentionally unsupported. Users manage their own repository and staging
+decisions inside `homezick open <castle>`. Requests and pull requests to
+implement these commands will likely be closed. Improvements to their
+guidance are welcome.
+
 ## From issue to merge
 
 1. Start from an issue and create a branch. For v0.0.0, branch from and open

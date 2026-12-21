@@ -55,6 +55,45 @@ grep -q 'homezick help' "$tmp/err"
 check 2 help add extra
 grep -q 'Usage: homezick help' "$tmp/err"
 check 2 unknown
+grep -q 'Unknown command' "$tmp/err"
+
+# No Git on PATH and no castle. Ruby-style flags must never be interpreted.
+for name in push commit track diff status; do
+    check 0 help "$name"
+    cp "$tmp/out" "$tmp/guidance"
+    grep -Fq 'homezick open <castle>' "$tmp/guidance"
+    check 2 "$name"
+    cmp "$tmp/guidance" "$tmp/err"
+    case "$name" in
+        push) check 2 push missing --force ;;
+        commit) check 2 commit missing -m "message with spaces" ;;
+        track) check 2 track "$HOME/.vimrc" missing ;;
+        diff) check 2 diff missing --cached ;;
+        status) check 2 -q status missing ;;
+    esac
+    cmp "$tmp/guidance" "$tmp/err"
+done
+
+# Give the CLI a real castle directory and observable Git and shell stand-ins.
+(
+    export HOME="$tmp/probe"
+    mkdir -p "$HOME/.homezick/repos/work/home" "$tmp/bin"
+    printf 'original\n' >"$HOME/.vimrc"
+    printf '%s\n' '#!/bin/sh' 'echo invoked >"$HOME/invoked"' >"$tmp/bin/git"
+    chmod +x "$tmp/bin/git"
+    export SHELL="$tmp/bin/git"
+    for name in push commit track diff status; do
+        status=0
+        PATH="$tmp/bin" "$binary" "$name" work "$HOME/.vimrc" >"$tmp/out" 2>"$tmp/err" || status=$?
+        test "$status" -eq 2
+        test ! -s "$tmp/out"
+        grep -Fq 'intentionally unsupported' "$tmp/err"
+    done
+    test ! -e "$HOME/invoked"
+    test ! -L "$HOME/.vimrc"
+    printf 'original\n' | cmp - "$HOME/.vimrc"
+    test -z "$(ls -A "$HOME/.homezick/repos/work/home")"
+)
 check 2 link
 check 1 pull example
 for command in link unlink update; do

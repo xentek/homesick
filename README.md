@@ -99,6 +99,18 @@ Homezick accepts `clone` for `add`, `generate` for `new`, `pull` for `update`,
 Each alias uses the same arguments and help page as its command.
 For example, `homezick help clone` shows the `add` page.
 
+### Working directly with Git
+
+Homezick intentionally leaves `push`, `commit`, `track`, `diff` and `status`
+unsupported. Run `homezick open work` to enter the castle, then use Git
+directly. For example, review staged changes with `git diff --cached`
+before running `git commit`.
+
+Use `homezick help track` for an example of moving a dotfile into a castle
+and linking it back. Invoking any of these five commands directly prints
+guidance on stderr and exits with status 2. Homezick never runs the
+suggested commands for you.
+
 ## Runtime options
 
 Place flags before or after the command or its arguments. Write each flag
