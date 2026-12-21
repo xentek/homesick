@@ -1,0 +1,133 @@
+{
+  "analyzer": "orphans",
+  "count": 1,
+  "issues": [
+  {
+    "file": "invalid/broken.zig",
+    "line": 1,
+    "column": 13,
+    "severity": "warning",
+    "rule": "ZA503",
+    "message": "expected type expression, found '{'",
+    "help": "fix the syntax error; the AST tier skipped this file"
+  }
+  ]
+}
+{
+  "analyzer": "memory",
+  "count": 0,
+  "issues": [
+  ]
+}
+{
+  "analyzer": "errors",
+  "count": 0,
+  "issues": [
+  ]
+}
+{
+  "analyzer": "null-safety",
+  "count": 0,
+  "issues": [
+  ]
+}
+{
+  "analyzer": "panic",
+  "count": 0,
+  "issues": [
+  ]
+}
+{
+  "analyzer": "unused",
+  "count": 0,
+  "issues": [
+  ]
+}
+{
+  "analyzer": "complexity",
+  "count": 0,
+  "issues": [
+  ]
+}
+{
+  "analyzer": "format",
+  "count": 1,
+  "issues": [
+  {
+    "file": "invalid",
+    "line": 1,
+    "column": 1,
+    "severity": "error",
+    "rule": "ZR104",
+    "message": "invalid/broken.zig:1:13: error: expected type expression, found '{'",
+    "help": "run zig fmt directly to see the full error"
+  }
+  ]
+}
+{
+  "analyzer": "naming",
+  "count": 0,
+  "issues": [
+  ]
+}
+{
+  "analyzer": "style",
+  "count": 0,
+  "issues": [
+  ]
+}
+{
+  "analyzer": "tests",
+  "count": 1,
+  "issues": [
+  {
+    "file": "invalid/broken.zig",
+    "line": 1,
+    "column": 1,
+    "severity": "note",
+    "rule": "ZT105",
+    "message": "public function 'bad' is never called from any test",
+    "help": "call or reference it from a test; indirect/integration coverage is statically invisible; an uncalled pub fn is often never semantically analyzed by Zig, so it may not even compile (Fs.realpathAlloc class, EPH-I0218); cross-file reachability merges same-named fns, so a test-reachable same-named fn elsewhere can suppress this note (tree_fuzz apply class, EPH-I0907); evidence is segment-granular: a test-local variable `header` or a non-test value-position segment (`config.mode`) suppresses a same-named pub fn (EPH-I0434)"
+  }
+  ]
+}
+{
+  "analyzer": "concurrency",
+  "count": 0,
+  "issues": [
+  ]
+}
+{
+  "summary": {
+    "files": 1,
+    "code_lines": 1,
+    "ast_parsed": 0,
+    "ast_skipped": 1,
+    "issues": {
+      "orphans": 1,
+      "memory": 0,
+      "errors": 0,
+      "unused": 0,
+      "complexity": 0,
+      "format": 1,
+      "style": 0,
+      "null_safety": 0,
+      "panic": 0,
+      "tests": 0,
+      "concurrency": 0,
+      "notes": 1,
+      "total": 3
+    },
+    "quality": {
+      "not_implemented": 0,
+      "todos": 0
+    },
+    "pruned_dirs": 0,
+    "ast_skipped_cap": 0,
+    "ast_skipped_nesting": 0,
+    "ast_skipped_parse": 1,
+    "ast_skipped_spawn": 0,
+    "status": "issues_found",
+    "suppressed": {"inline": 0, "known_issues": 0, "config_disable": 0, "config_exclude": 0, "orphan_exclude": 0, "total": 0}
+  }
+}

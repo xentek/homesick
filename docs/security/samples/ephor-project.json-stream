@@ -1,0 +1,1618 @@
+{
+  "analyzer": "orphans",
+  "count": 13,
+  "issues": [
+  {
+    "file": "./src/link.zig",
+    "line": 142,
+    "column": 1,
+    "severity": "warning",
+    "rule": "ZA504",
+    "message": "duplicated block: 6 lines also appear at ./src/list.zig:127",
+    "help": "extract the shared code into one function or constant"
+  },
+  {
+    "file": "./src/list.zig",
+    "line": 127,
+    "column": 1,
+    "severity": "warning",
+    "rule": "ZA504",
+    "message": "duplicated block: 6 lines also appear at ./src/link.zig:142",
+    "help": "extract the shared code into one function or constant"
+  },
+  {
+    "file": "./src/update.zig",
+    "line": 170,
+    "column": 5,
+    "severity": "warning",
+    "rule": "ZA506",
+    "message": "boolean parameter 'dry_run' of function 'run' selects between code paths",
+    "help": "split the function in two, or replace the flag with an enum"
+  },
+  {
+    "file": "./src/add.zig",
+    "line": 24,
+    "column": 1,
+    "severity": "warning",
+    "rule": "ZA506",
+    "message": "boolean parameter 'quiet' of function 'cloneArgs' selects between code paths",
+    "help": "split the function in two, or replace the flag with an enum"
+  },
+  {
+    "file": "./src/list.zig",
+    "line": 15,
+    "column": 5,
+    "severity": "warning",
+    "rule": "ZA506",
+    "message": "boolean parameter 'color' of function 'label' selects between code paths",
+    "help": "split the function in two, or replace the flag with an enum"
+  },
+  {
+    "file": "./src/list.zig",
+    "line": 93,
+    "column": 1,
+    "severity": "warning",
+    "rule": "ZA506",
+    "message": "boolean parameter 'legacy' of function 'migrationStatus' selects between code paths",
+    "help": "split the function in two, or replace the flag with an enum"
+  },
+  {
+    "file": "./src/list.zig",
+    "line": 93,
+    "column": 1,
+    "severity": "warning",
+    "rule": "ZA506",
+    "message": "boolean parameter 'collision' of function 'migrationStatus' selects between code paths",
+    "help": "split the function in two, or replace the flag with an enum"
+  },
+  {
+    "file": "./src/migrate.zig",
+    "line": 46,
+    "column": 5,
+    "severity": "warning",
+    "rule": "ZA506",
+    "message": "boolean parameter 'reverse' of function 'apply' selects between code paths",
+    "help": "split the function in two, or replace the flag with an enum"
+  },
+  {
+    "file": "./src/migrate.zig",
+    "line": 101,
+    "column": 5,
+    "severity": "warning",
+    "rule": "ZA506",
+    "message": "boolean parameter 'legacy' of function 'inspect' selects between code paths",
+    "help": "split the function in two, or replace the flag with an enum"
+  },
+  {
+    "file": "./src/doctor.zig",
+    "line": 84,
+    "column": 5,
+    "severity": "warning",
+    "rule": "ZA506",
+    "message": "boolean parameter 'required' of function 'dependency' selects between code paths",
+    "help": "split the function in two, or replace the flag with an enum"
+  },
+  {
+    "file": "./src/mapping.zig",
+    "line": 28,
+    "column": 5,
+    "severity": "warning",
+    "rule": "ZA506",
+    "message": "boolean parameter 'create' of function 'openPath' selects between code paths",
+    "help": "split the function in two, or replace the flag with an enum"
+  },
+  {
+    "file": "./src/remove.zig",
+    "line": 34,
+    "column": 1,
+    "severity": "warning",
+    "rule": "ZA506",
+    "message": "boolean parameter 'live' of function 'requireBackup' selects between code paths",
+    "help": "split the function in two, or replace the flag with an enum"
+  },
+  {
+    "file": "./src/remove.zig",
+    "line": 69,
+    "column": 1,
+    "severity": "warning",
+    "rule": "ZA506",
+    "message": "boolean parameter 'live' of function 'inspect' selects between code paths",
+    "help": "split the function in two, or replace the flag with an enum"
+  }
+  ]
+}
+{
+  "analyzer": "memory",
+  "count": 0,
+  "issues": [
+  ]
+}
+{
+  "analyzer": "errors",
+  "count": 0,
+  "issues": [
+  ]
+}
+{
+  "analyzer": "null-safety",
+  "count": 0,
+  "issues": [
+  ]
+}
+{
+  "analyzer": "panic",
+  "count": 0,
+  "issues": [
+  ]
+}
+{
+  "analyzer": "unused",
+  "count": 0,
+  "issues": [
+  ]
+}
+{
+  "analyzer": "complexity",
+  "count": 30,
+  "issues": [
+  {
+    "file": "./src/options.zig",
+    "line": 31,
+    "column": 5,
+    "severity": "warning",
+    "rule": "ZA302",
+    "message": "function 'parse' has 4 nesting depth (max 3)",
+    "help": "use early returns"
+  },
+  {
+    "file": "./src/options.zig",
+    "line": 31,
+    "column": 5,
+    "severity": "warning",
+    "rule": "ZA304",
+    "message": "function 'parse' has 29 branches (max 12)",
+    "help": "simplify logic"
+  },
+  {
+    "file": "./src/link.zig",
+    "line": 44,
+    "column": 1,
+    "severity": "warning",
+    "rule": "ZA303",
+    "message": "function 'replace' has 5 parameters (max 4)",
+    "help": "group into struct"
+  },
+  {
+    "file": "./src/link.zig",
+    "line": 59,
+    "column": 1,
+    "severity": "warning",
+    "rule": "ZA303",
+    "message": "function 'removeLink' has 7 parameters (max 4)",
+    "help": "group into struct"
+  },
+  {
+    "file": "./src/link.zig",
+    "line": 77,
+    "column": 5,
+    "severity": "warning",
+    "rule": "ZA303",
+    "message": "function 'unlinkOwned' has 6 parameters (max 4)",
+    "help": "group into struct"
+  },
+  {
+    "file": "./src/link.zig",
+    "line": 90,
+    "column": 1,
+    "severity": "warning",
+    "rule": "ZA302",
+    "message": "function 'apply' has 4 nesting depth (max 3)",
+    "help": "use early returns"
+  },
+  {
+    "file": "./src/link.zig",
+    "line": 90,
+    "column": 1,
+    "severity": "warning",
+    "rule": "ZA303",
+    "message": "function 'apply' has 7 parameters (max 4)",
+    "help": "group into struct"
+  },
+  {
+    "file": "./src/link.zig",
+    "line": 90,
+    "column": 1,
+    "severity": "warning",
+    "rule": "ZA304",
+    "message": "function 'apply' has 27 branches (max 12)",
+    "help": "simplify logic"
+  },
+  {
+    "file": "./src/new.zig",
+    "line": 53,
+    "column": 5,
+    "severity": "warning",
+    "rule": "ZA304",
+    "message": "function 'run' has 22 branches (max 12)",
+    "help": "simplify logic"
+  },
+  {
+    "file": "./src/list.zig",
+    "line": 93,
+    "column": 1,
+    "severity": "warning",
+    "rule": "ZA303",
+    "message": "function 'migrationStatus' has 5 parameters (max 4)",
+    "help": "group into struct"
+  },
+  {
+    "file": "./src/list.zig",
+    "line": 104,
+    "column": 1,
+    "severity": "warning",
+    "rule": "ZA303",
+    "message": "function 'collect' has 6 parameters (max 4)",
+    "help": "group into struct"
+  },
+  {
+    "file": "./src/migrate.zig",
+    "line": 101,
+    "column": 5,
+    "severity": "warning",
+    "rule": "ZA303",
+    "message": "function 'inspect' has 5 parameters (max 4)",
+    "help": "group into struct"
+  },
+  {
+    "file": "./src/migrate.zig",
+    "line": 101,
+    "column": 5,
+    "severity": "warning",
+    "rule": "ZA304",
+    "message": "function 'inspect' has 16 branches (max 12)",
+    "help": "simplify logic"
+  },
+  {
+    "file": "./src/migrate.zig",
+    "line": 185,
+    "column": 5,
+    "severity": "warning",
+    "rule": "ZA304",
+    "message": "function 'run' has 14 branches (max 12)",
+    "help": "simplify logic"
+  },
+  {
+    "file": "./src/doctor.zig",
+    "line": 94,
+    "column": 5,
+    "severity": "warning",
+    "rule": "ZA302",
+    "message": "function 'tools' has 4 nesting depth (max 3)",
+    "help": "use early returns"
+  },
+  {
+    "file": "./src/doctor.zig",
+    "line": 94,
+    "column": 5,
+    "severity": "warning",
+    "rule": "ZA304",
+    "message": "function 'tools' has 23 branches (max 12)",
+    "help": "simplify logic"
+  },
+  {
+    "file": "./src/doctor.zig",
+    "line": 152,
+    "column": 5,
+    "severity": "warning",
+    "rule": "ZA304",
+    "message": "function 'store' has 13 branches (max 12)",
+    "help": "simplify logic"
+  },
+  {
+    "file": "./src/doctor.zig",
+    "line": 197,
+    "column": 5,
+    "severity": "warning",
+    "rule": "ZA302",
+    "message": "function 'inspectCastle' has 4 nesting depth (max 3)",
+    "help": "use early returns"
+  },
+  {
+    "file": "./src/doctor.zig",
+    "line": 197,
+    "column": 5,
+    "severity": "warning",
+    "rule": "ZA304",
+    "message": "function 'inspectCastle' has 20 branches (max 12)",
+    "help": "simplify logic"
+  },
+  {
+    "file": "./src/doctor.zig",
+    "line": 245,
+    "column": 5,
+    "severity": "warning",
+    "rule": "ZA302",
+    "message": "function 'inspectStore' has 4 nesting depth (max 3)",
+    "help": "use early returns"
+  },
+  {
+    "file": "./src/doctor.zig",
+    "line": 245,
+    "column": 5,
+    "severity": "warning",
+    "rule": "ZA303",
+    "message": "function 'inspectStore' has 5 parameters (max 4)",
+    "help": "group into struct"
+  },
+  {
+    "file": "./src/mapping.zig",
+    "line": 113,
+    "column": 5,
+    "severity": "warning",
+    "rule": "ZA303",
+    "message": "function 'matches' has 5 parameters (max 4)",
+    "help": "group into struct"
+  },
+  {
+    "file": "./src/mapping.zig",
+    "line": 119,
+    "column": 1,
+    "severity": "warning",
+    "rule": "ZA303",
+    "message": "function 'matchesTarget' has 5 parameters (max 4)",
+    "help": "group into struct"
+  },
+  {
+    "file": "./src/main.zig",
+    "line": 29,
+    "column": 1,
+    "severity": "warning",
+    "rule": "ZA304",
+    "message": "function 'dispatchParsed' has 48 branches (max 12)",
+    "help": "simplify logic"
+  },
+  {
+    "file": "./src/main.zig",
+    "line": 68,
+    "column": 5,
+    "severity": "warning",
+    "rule": "ZA304",
+    "message": "function 'main' has 31 branches (max 12)",
+    "help": "simplify logic"
+  },
+  {
+    "file": "./src/remove.zig",
+    "line": 34,
+    "column": 1,
+    "severity": "warning",
+    "rule": "ZA302",
+    "message": "function 'requireBackup' has 4 nesting depth (max 3)",
+    "help": "use early returns"
+  },
+  {
+    "file": "./src/remove.zig",
+    "line": 34,
+    "column": 1,
+    "severity": "warning",
+    "rule": "ZA304",
+    "message": "function 'requireBackup' has 14 branches (max 12)",
+    "help": "simplify logic"
+  },
+  {
+    "file": "./src/remove.zig",
+    "line": 69,
+    "column": 1,
+    "severity": "warning",
+    "rule": "ZA304",
+    "message": "function 'inspect' has 14 branches (max 12)",
+    "help": "simplify logic"
+  },
+  {
+    "file": "./src/remove.zig",
+    "line": 122,
+    "column": 5,
+    "severity": "warning",
+    "rule": "ZA301",
+    "message": "function 'run' has 54 lines (max 50)",
+    "help": "split into smaller functions"
+  },
+  {
+    "file": "./src/remove.zig",
+    "line": 122,
+    "column": 5,
+    "severity": "warning",
+    "rule": "ZA304",
+    "message": "function 'run' has 14 branches (max 12)",
+    "help": "simplify logic"
+  }
+  ]
+}
+{
+  "analyzer": "format",
+  "count": 0,
+  "issues": [
+  ]
+}
+{
+  "analyzer": "naming",
+  "count": 0,
+  "issues": [
+  ]
+}
+{
+  "analyzer": "style",
+  "count": 117,
+  "issues": [
+  {
+    "file": "./src/options.zig",
+    "line": 13,
+    "column": 101,
+    "severity": "warning",
+    "rule": "ZA701",
+    "message": "line has 101 characters (max 100)",
+    "help": "break line or use trailing comma to let zig fmt wrap"
+  },
+  {
+    "file": "./src/options.zig",
+    "line": 14,
+    "column": 101,
+    "severity": "warning",
+    "rule": "ZA701",
+    "message": "line has 108 characters (max 100)",
+    "help": "break line or use trailing comma to let zig fmt wrap"
+  },
+  {
+    "file": "./src/options.zig",
+    "line": 41,
+    "column": 101,
+    "severity": "warning",
+    "rule": "ZA701",
+    "message": "line has 123 characters (max 100)",
+    "help": "break line or use trailing comma to let zig fmt wrap"
+  },
+  {
+    "file": "./src/options.zig",
+    "line": 49,
+    "column": 101,
+    "severity": "warning",
+    "rule": "ZA701",
+    "message": "line has 103 characters (max 100)",
+    "help": "break line or use trailing comma to let zig fmt wrap"
+  },
+  {
+    "file": "./src/options.zig",
+    "line": 84,
+    "column": 101,
+    "severity": "warning",
+    "rule": "ZA701",
+    "message": "line has 101 characters (max 100)",
+    "help": "break line or use trailing comma to let zig fmt wrap"
+  },
+  {
+    "file": "./src/help.zig",
+    "line": 3,
+    "column": 101,
+    "severity": "warning",
+    "rule": "ZA701",
+    "message": "line has 112 characters (max 100)",
+    "help": "break line or use trailing comma to let zig fmt wrap"
+  },
+  {
+    "file": "./src/help.zig",
+    "line": 248,
+    "column": 101,
+    "severity": "warning",
+    "rule": "ZA701",
+    "message": "line has 110 characters (max 100)",
+    "help": "break line or use trailing comma to let zig fmt wrap"
+  },
+  {
+    "file": "./src/help.zig",
+    "line": 266,
+    "column": 101,
+    "severity": "warning",
+    "rule": "ZA701",
+    "message": "line has 115 characters (max 100)",
+    "help": "break line or use trailing comma to let zig fmt wrap"
+  },
+  {
+    "file": "./src/update.zig",
+    "line": 41,
+    "column": 101,
+    "severity": "warning",
+    "rule": "ZA701",
+    "message": "line has 117 characters (max 100)",
+    "help": "break line or use trailing comma to let zig fmt wrap"
+  },
+  {
+    "file": "./src/update.zig",
+    "line": 49,
+    "column": 101,
+    "severity": "warning",
+    "rule": "ZA701",
+    "message": "line has 101 characters (max 100)",
+    "help": "break line or use trailing comma to let zig fmt wrap"
+  },
+  {
+    "file": "./src/update.zig",
+    "line": 55,
+    "column": 101,
+    "severity": "warning",
+    "rule": "ZA701",
+    "message": "line has 108 characters (max 100)",
+    "help": "break line or use trailing comma to let zig fmt wrap"
+  },
+  {
+    "file": "./src/update.zig",
+    "line": 81,
+    "column": 101,
+    "severity": "warning",
+    "rule": "ZA701",
+    "message": "line has 107 characters (max 100)",
+    "help": "break line or use trailing comma to let zig fmt wrap"
+  },
+  {
+    "file": "./src/update.zig",
+    "line": 93,
+    "column": 101,
+    "severity": "warning",
+    "rule": "ZA701",
+    "message": "line has 105 characters (max 100)",
+    "help": "break line or use trailing comma to let zig fmt wrap"
+  },
+  {
+    "file": "./src/update.zig",
+    "line": 97,
+    "column": 101,
+    "severity": "warning",
+    "rule": "ZA701",
+    "message": "line has 106 characters (max 100)",
+    "help": "break line or use trailing comma to let zig fmt wrap"
+  },
+  {
+    "file": "./src/update.zig",
+    "line": 104,
+    "column": 101,
+    "severity": "warning",
+    "rule": "ZA701",
+    "message": "line has 103 characters (max 100)",
+    "help": "break line or use trailing comma to let zig fmt wrap"
+  },
+  {
+    "file": "./src/update.zig",
+    "line": 124,
+    "column": 101,
+    "severity": "warning",
+    "rule": "ZA701",
+    "message": "line has 107 characters (max 100)",
+    "help": "break line or use trailing comma to let zig fmt wrap"
+  },
+  {
+    "file": "./src/update.zig",
+    "line": 131,
+    "column": 101,
+    "severity": "warning",
+    "rule": "ZA701",
+    "message": "line has 120 characters (max 100)",
+    "help": "break line or use trailing comma to let zig fmt wrap"
+  },
+  {
+    "file": "./src/update.zig",
+    "line": 133,
+    "column": 101,
+    "severity": "warning",
+    "rule": "ZA701",
+    "message": "line has 158 characters (max 100)",
+    "help": "break line or use trailing comma to let zig fmt wrap"
+  },
+  {
+    "file": "./src/update.zig",
+    "line": 155,
+    "column": 101,
+    "severity": "warning",
+    "rule": "ZA701",
+    "message": "line has 101 characters (max 100)",
+    "help": "break line or use trailing comma to let zig fmt wrap"
+  },
+  {
+    "file": "./src/update.zig",
+    "line": 157,
+    "column": 101,
+    "severity": "warning",
+    "rule": "ZA701",
+    "message": "line has 121 characters (max 100)",
+    "help": "break line or use trailing comma to let zig fmt wrap"
+  },
+  {
+    "file": "./src/update.zig",
+    "line": 158,
+    "column": 101,
+    "severity": "warning",
+    "rule": "ZA701",
+    "message": "line has 122 characters (max 100)",
+    "help": "break line or use trailing comma to let zig fmt wrap"
+  },
+  {
+    "file": "./src/update.zig",
+    "line": 196,
+    "column": 101,
+    "severity": "warning",
+    "rule": "ZA701",
+    "message": "line has 102 characters (max 100)",
+    "help": "break line or use trailing comma to let zig fmt wrap"
+  },
+  {
+    "file": "./src/update.zig",
+    "line": 197,
+    "column": 101,
+    "severity": "warning",
+    "rule": "ZA701",
+    "message": "line has 152 characters (max 100)",
+    "help": "break line or use trailing comma to let zig fmt wrap"
+  },
+  {
+    "file": "./src/add.zig",
+    "line": 24,
+    "column": 101,
+    "severity": "warning",
+    "rule": "ZA701",
+    "message": "line has 104 characters (max 100)",
+    "help": "break line or use trailing comma to let zig fmt wrap"
+  },
+  {
+    "file": "./src/add.zig",
+    "line": 86,
+    "column": 101,
+    "severity": "warning",
+    "rule": "ZA701",
+    "message": "line has 118 characters (max 100)",
+    "help": "break line or use trailing comma to let zig fmt wrap"
+  },
+  {
+    "file": "./src/link.zig",
+    "line": 29,
+    "column": 101,
+    "severity": "warning",
+    "rule": "ZA701",
+    "message": "line has 119 characters (max 100)",
+    "help": "break line or use trailing comma to let zig fmt wrap"
+  },
+  {
+    "file": "./src/link.zig",
+    "line": 40,
+    "column": 101,
+    "severity": "warning",
+    "rule": "ZA701",
+    "message": "line has 107 characters (max 100)",
+    "help": "break line or use trailing comma to let zig fmt wrap"
+  },
+  {
+    "file": "./src/link.zig",
+    "line": 59,
+    "column": 101,
+    "severity": "warning",
+    "rule": "ZA701",
+    "message": "line has 127 characters (max 100)",
+    "help": "break line or use trailing comma to let zig fmt wrap"
+  },
+  {
+    "file": "./src/link.zig",
+    "line": 63,
+    "column": 101,
+    "severity": "warning",
+    "rule": "ZA701",
+    "message": "line has 105 characters (max 100)",
+    "help": "break line or use trailing comma to let zig fmt wrap"
+  },
+  {
+    "file": "./src/link.zig",
+    "line": 68,
+    "column": 101,
+    "severity": "warning",
+    "rule": "ZA701",
+    "message": "line has 125 characters (max 100)",
+    "help": "break line or use trailing comma to let zig fmt wrap"
+  },
+  {
+    "file": "./src/link.zig",
+    "line": 77,
+    "column": 101,
+    "severity": "warning",
+    "rule": "ZA701",
+    "message": "line has 112 characters (max 100)",
+    "help": "break line or use trailing comma to let zig fmt wrap"
+  },
+  {
+    "file": "./src/link.zig",
+    "line": 80,
+    "column": 101,
+    "severity": "warning",
+    "rule": "ZA701",
+    "message": "line has 101 characters (max 100)",
+    "help": "break line or use trailing comma to let zig fmt wrap"
+  },
+  {
+    "file": "./src/link.zig",
+    "line": 90,
+    "column": 101,
+    "severity": "warning",
+    "rule": "ZA701",
+    "message": "line has 123 characters (max 100)",
+    "help": "break line or use trailing comma to let zig fmt wrap"
+  },
+  {
+    "file": "./src/link.zig",
+    "line": 93,
+    "column": 101,
+    "severity": "warning",
+    "rule": "ZA701",
+    "message": "line has 123 characters (max 100)",
+    "help": "break line or use trailing comma to let zig fmt wrap"
+  },
+  {
+    "file": "./src/link.zig",
+    "line": 95,
+    "column": 101,
+    "severity": "warning",
+    "rule": "ZA701",
+    "message": "line has 111 characters (max 100)",
+    "help": "break line or use trailing comma to let zig fmt wrap"
+  },
+  {
+    "file": "./src/link.zig",
+    "line": 101,
+    "column": 101,
+    "severity": "warning",
+    "rule": "ZA701",
+    "message": "line has 101 characters (max 100)",
+    "help": "break line or use trailing comma to let zig fmt wrap"
+  },
+  {
+    "file": "./src/link.zig",
+    "line": 117,
+    "column": 101,
+    "severity": "warning",
+    "rule": "ZA701",
+    "message": "line has 105 characters (max 100)",
+    "help": "break line or use trailing comma to let zig fmt wrap"
+  },
+  {
+    "file": "./src/link.zig",
+    "line": 118,
+    "column": 101,
+    "severity": "warning",
+    "rule": "ZA701",
+    "message": "line has 135 characters (max 100)",
+    "help": "break line or use trailing comma to let zig fmt wrap"
+  },
+  {
+    "file": "./src/link.zig",
+    "line": 125,
+    "column": 101,
+    "severity": "warning",
+    "rule": "ZA701",
+    "message": "line has 133 characters (max 100)",
+    "help": "break line or use trailing comma to let zig fmt wrap"
+  },
+  {
+    "file": "./src/link.zig",
+    "line": 135,
+    "column": 101,
+    "severity": "warning",
+    "rule": "ZA701",
+    "message": "line has 106 characters (max 100)",
+    "help": "break line or use trailing comma to let zig fmt wrap"
+  },
+  {
+    "file": "./src/link.zig",
+    "line": 150,
+    "column": 101,
+    "severity": "warning",
+    "rule": "ZA701",
+    "message": "line has 121 characters (max 100)",
+    "help": "break line or use trailing comma to let zig fmt wrap"
+  },
+  {
+    "file": "./src/link.zig",
+    "line": 208,
+    "column": 101,
+    "severity": "warning",
+    "rule": "ZA701",
+    "message": "line has 109 characters (max 100)",
+    "help": "break line or use trailing comma to let zig fmt wrap"
+  },
+  {
+    "file": "./src/new.zig",
+    "line": 22,
+    "column": 101,
+    "severity": "warning",
+    "rule": "ZA701",
+    "message": "line has 104 characters (max 100)",
+    "help": "break line or use trailing comma to let zig fmt wrap"
+  },
+  {
+    "file": "./src/new.zig",
+    "line": 37,
+    "column": 101,
+    "severity": "warning",
+    "rule": "ZA701",
+    "message": "line has 105 characters (max 100)",
+    "help": "break line or use trailing comma to let zig fmt wrap"
+  },
+  {
+    "file": "./src/new.zig",
+    "line": 41,
+    "column": 101,
+    "severity": "warning",
+    "rule": "ZA701",
+    "message": "line has 105 characters (max 100)",
+    "help": "break line or use trailing comma to let zig fmt wrap"
+  },
+  {
+    "file": "./src/new.zig",
+    "line": 49,
+    "column": 101,
+    "severity": "warning",
+    "rule": "ZA701",
+    "message": "line has 107 characters (max 100)",
+    "help": "break line or use trailing comma to let zig fmt wrap"
+  },
+  {
+    "file": "./src/new.zig",
+    "line": 85,
+    "column": 101,
+    "severity": "warning",
+    "rule": "ZA701",
+    "message": "line has 112 characters (max 100)",
+    "help": "break line or use trailing comma to let zig fmt wrap"
+  },
+  {
+    "file": "./src/new.zig",
+    "line": 87,
+    "column": 101,
+    "severity": "warning",
+    "rule": "ZA701",
+    "message": "line has 116 characters (max 100)",
+    "help": "break line or use trailing comma to let zig fmt wrap"
+  },
+  {
+    "file": "./src/new.zig",
+    "line": 114,
+    "column": 101,
+    "severity": "warning",
+    "rule": "ZA701",
+    "message": "line has 118 characters (max 100)",
+    "help": "break line or use trailing comma to let zig fmt wrap"
+  },
+  {
+    "file": "./src/list.zig",
+    "line": 93,
+    "column": 101,
+    "severity": "warning",
+    "rule": "ZA701",
+    "message": "line has 108 characters (max 100)",
+    "help": "break line or use trailing comma to let zig fmt wrap"
+  },
+  {
+    "file": "./src/list.zig",
+    "line": 104,
+    "column": 101,
+    "severity": "warning",
+    "rule": "ZA701",
+    "message": "line has 119 characters (max 100)",
+    "help": "break line or use trailing comma to let zig fmt wrap"
+  },
+  {
+    "file": "./src/list.zig",
+    "line": 153,
+    "column": 101,
+    "severity": "warning",
+    "rule": "ZA701",
+    "message": "line has 145 characters (max 100)",
+    "help": "break line or use trailing comma to let zig fmt wrap"
+  },
+  {
+    "file": "./src/migrate.zig",
+    "line": 28,
+    "column": 101,
+    "severity": "warning",
+    "rule": "ZA701",
+    "message": "line has 110 characters (max 100)",
+    "help": "break line or use trailing comma to let zig fmt wrap"
+  },
+  {
+    "file": "./src/migrate.zig",
+    "line": 42,
+    "column": 101,
+    "severity": "warning",
+    "rule": "ZA701",
+    "message": "line has 113 characters (max 100)",
+    "help": "break line or use trailing comma to let zig fmt wrap"
+  },
+  {
+    "file": "./src/migrate.zig",
+    "line": 43,
+    "column": 101,
+    "severity": "warning",
+    "rule": "ZA701",
+    "message": "line has 116 characters (max 100)",
+    "help": "break line or use trailing comma to let zig fmt wrap"
+  },
+  {
+    "file": "./src/migrate.zig",
+    "line": 53,
+    "column": 101,
+    "severity": "warning",
+    "rule": "ZA701",
+    "message": "line has 114 characters (max 100)",
+    "help": "break line or use trailing comma to let zig fmt wrap"
+  },
+  {
+    "file": "./src/migrate.zig",
+    "line": 69,
+    "column": 101,
+    "severity": "warning",
+    "rule": "ZA701",
+    "message": "line has 115 characters (max 100)",
+    "help": "break line or use trailing comma to let zig fmt wrap"
+  },
+  {
+    "file": "./src/migrate.zig",
+    "line": 75,
+    "column": 101,
+    "severity": "warning",
+    "rule": "ZA701",
+    "message": "line has 104 characters (max 100)",
+    "help": "break line or use trailing comma to let zig fmt wrap"
+  },
+  {
+    "file": "./src/migrate.zig",
+    "line": 117,
+    "column": 101,
+    "severity": "warning",
+    "rule": "ZA701",
+    "message": "line has 116 characters (max 100)",
+    "help": "break line or use trailing comma to let zig fmt wrap"
+  },
+  {
+    "file": "./src/migrate.zig",
+    "line": 137,
+    "column": 101,
+    "severity": "warning",
+    "rule": "ZA701",
+    "message": "line has 113 characters (max 100)",
+    "help": "break line or use trailing comma to let zig fmt wrap"
+  },
+  {
+    "file": "./src/migrate.zig",
+    "line": 152,
+    "column": 101,
+    "severity": "warning",
+    "rule": "ZA701",
+    "message": "line has 106 characters (max 100)",
+    "help": "break line or use trailing comma to let zig fmt wrap"
+  },
+  {
+    "file": "./src/migrate.zig",
+    "line": 196,
+    "column": 101,
+    "severity": "warning",
+    "rule": "ZA701",
+    "message": "line has 109 characters (max 100)",
+    "help": "break line or use trailing comma to let zig fmt wrap"
+  },
+  {
+    "file": "./src/migrate.zig",
+    "line": 202,
+    "column": 101,
+    "severity": "warning",
+    "rule": "ZA701",
+    "message": "line has 142 characters (max 100)",
+    "help": "break line or use trailing comma to let zig fmt wrap"
+  },
+  {
+    "file": "./src/migrate.zig",
+    "line": 213,
+    "column": 101,
+    "severity": "warning",
+    "rule": "ZA701",
+    "message": "line has 114 characters (max 100)",
+    "help": "break line or use trailing comma to let zig fmt wrap"
+  },
+  {
+    "file": "./src/doctor.zig",
+    "line": 27,
+    "column": 101,
+    "severity": "warning",
+    "rule": "ZA701",
+    "message": "line has 104 characters (max 100)",
+    "help": "break line or use trailing comma to let zig fmt wrap"
+  },
+  {
+    "file": "./src/doctor.zig",
+    "line": 43,
+    "column": 101,
+    "severity": "warning",
+    "rule": "ZA701",
+    "message": "line has 118 characters (max 100)",
+    "help": "break line or use trailing comma to let zig fmt wrap"
+  },
+  {
+    "file": "./src/doctor.zig",
+    "line": 79,
+    "column": 101,
+    "severity": "warning",
+    "rule": "ZA701",
+    "message": "line has 115 characters (max 100)",
+    "help": "break line or use trailing comma to let zig fmt wrap"
+  },
+  {
+    "file": "./src/doctor.zig",
+    "line": 89,
+    "column": 101,
+    "severity": "warning",
+    "rule": "ZA701",
+    "message": "line has 136 characters (max 100)",
+    "help": "break line or use trailing comma to let zig fmt wrap"
+  },
+  {
+    "file": "./src/doctor.zig",
+    "line": 98,
+    "column": 101,
+    "severity": "warning",
+    "rule": "ZA701",
+    "message": "line has 113 characters (max 100)",
+    "help": "break line or use trailing comma to let zig fmt wrap"
+  },
+  {
+    "file": "./src/doctor.zig",
+    "line": 113,
+    "column": 101,
+    "severity": "warning",
+    "rule": "ZA701",
+    "message": "line has 154 characters (max 100)",
+    "help": "break line or use trailing comma to let zig fmt wrap"
+  },
+  {
+    "file": "./src/doctor.zig",
+    "line": 126,
+    "column": 101,
+    "severity": "warning",
+    "rule": "ZA701",
+    "message": "line has 113 characters (max 100)",
+    "help": "break line or use trailing comma to let zig fmt wrap"
+  },
+  {
+    "file": "./src/doctor.zig",
+    "line": 130,
+    "column": 101,
+    "severity": "warning",
+    "rule": "ZA701",
+    "message": "line has 146 characters (max 100)",
+    "help": "break line or use trailing comma to let zig fmt wrap"
+  },
+  {
+    "file": "./src/doctor.zig",
+    "line": 134,
+    "column": 101,
+    "severity": "warning",
+    "rule": "ZA701",
+    "message": "line has 127 characters (max 100)",
+    "help": "break line or use trailing comma to let zig fmt wrap"
+  },
+  {
+    "file": "./src/doctor.zig",
+    "line": 141,
+    "column": 101,
+    "severity": "warning",
+    "rule": "ZA701",
+    "message": "line has 116 characters (max 100)",
+    "help": "break line or use trailing comma to let zig fmt wrap"
+  },
+  {
+    "file": "./src/doctor.zig",
+    "line": 203,
+    "column": 101,
+    "severity": "warning",
+    "rule": "ZA701",
+    "message": "line has 152 characters (max 100)",
+    "help": "break line or use trailing comma to let zig fmt wrap"
+  },
+  {
+    "file": "./src/doctor.zig",
+    "line": 212,
+    "column": 101,
+    "severity": "warning",
+    "rule": "ZA701",
+    "message": "line has 194 characters (max 100)",
+    "help": "break line or use trailing comma to let zig fmt wrap"
+  },
+  {
+    "file": "./src/doctor.zig",
+    "line": 223,
+    "column": 101,
+    "severity": "warning",
+    "rule": "ZA701",
+    "message": "line has 128 characters (max 100)",
+    "help": "break line or use trailing comma to let zig fmt wrap"
+  },
+  {
+    "file": "./src/doctor.zig",
+    "line": 230,
+    "column": 101,
+    "severity": "warning",
+    "rule": "ZA701",
+    "message": "line has 115 characters (max 100)",
+    "help": "break line or use trailing comma to let zig fmt wrap"
+  },
+  {
+    "file": "./src/doctor.zig",
+    "line": 235,
+    "column": 101,
+    "severity": "warning",
+    "rule": "ZA701",
+    "message": "line has 110 characters (max 100)",
+    "help": "break line or use trailing comma to let zig fmt wrap"
+  },
+  {
+    "file": "./src/doctor.zig",
+    "line": 238,
+    "column": 101,
+    "severity": "warning",
+    "rule": "ZA701",
+    "message": "line has 145 characters (max 100)",
+    "help": "break line or use trailing comma to let zig fmt wrap"
+  },
+  {
+    "file": "./src/doctor.zig",
+    "line": 249,
+    "column": 101,
+    "severity": "warning",
+    "rule": "ZA701",
+    "message": "line has 134 characters (max 100)",
+    "help": "break line or use trailing comma to let zig fmt wrap"
+  },
+  {
+    "file": "./src/doctor.zig",
+    "line": 261,
+    "column": 101,
+    "severity": "warning",
+    "rule": "ZA701",
+    "message": "line has 117 characters (max 100)",
+    "help": "break line or use trailing comma to let zig fmt wrap"
+  },
+  {
+    "file": "./src/doctor.zig",
+    "line": 272,
+    "column": 101,
+    "severity": "warning",
+    "rule": "ZA701",
+    "message": "line has 140 characters (max 100)",
+    "help": "break line or use trailing comma to let zig fmt wrap"
+  },
+  {
+    "file": "./src/doctor.zig",
+    "line": 300,
+    "column": 101,
+    "severity": "warning",
+    "rule": "ZA701",
+    "message": "line has 141 characters (max 100)",
+    "help": "break line or use trailing comma to let zig fmt wrap"
+  },
+  {
+    "file": "./src/doctor.zig",
+    "line": 303,
+    "column": 101,
+    "severity": "warning",
+    "rule": "ZA701",
+    "message": "line has 113 characters (max 100)",
+    "help": "break line or use trailing comma to let zig fmt wrap"
+  },
+  {
+    "file": "./src/doctor.zig",
+    "line": 307,
+    "column": 101,
+    "severity": "warning",
+    "rule": "ZA701",
+    "message": "line has 165 characters (max 100)",
+    "help": "break line or use trailing comma to let zig fmt wrap"
+  },
+  {
+    "file": "./src/doctor.zig",
+    "line": 311,
+    "column": 101,
+    "severity": "warning",
+    "rule": "ZA701",
+    "message": "line has 112 characters (max 100)",
+    "help": "break line or use trailing comma to let zig fmt wrap"
+  },
+  {
+    "file": "./build.zig",
+    "line": 16,
+    "column": 101,
+    "severity": "warning",
+    "rule": "ZA701",
+    "message": "line has 105 characters (max 100)",
+    "help": "break line or use trailing comma to let zig fmt wrap"
+  },
+  {
+    "file": "./src/mapping.zig",
+    "line": 19,
+    "column": 101,
+    "severity": "warning",
+    "rule": "ZA701",
+    "message": "line has 118 characters (max 100)",
+    "help": "break line or use trailing comma to let zig fmt wrap"
+  },
+  {
+    "file": "./src/mapping.zig",
+    "line": 122,
+    "column": 101,
+    "severity": "warning",
+    "rule": "ZA701",
+    "message": "line has 108 characters (max 100)",
+    "help": "break line or use trailing comma to let zig fmt wrap"
+  },
+  {
+    "file": "./src/mapping.zig",
+    "line": 157,
+    "column": 101,
+    "severity": "warning",
+    "rule": "ZA701",
+    "message": "line has 125 characters (max 100)",
+    "help": "break line or use trailing comma to let zig fmt wrap"
+  },
+  {
+    "file": "./src/mapping.zig",
+    "line": 188,
+    "column": 101,
+    "severity": "warning",
+    "rule": "ZA701",
+    "message": "line has 108 characters (max 100)",
+    "help": "break line or use trailing comma to let zig fmt wrap"
+  },
+  {
+    "file": "./src/mapping.zig",
+    "line": 204,
+    "column": 101,
+    "severity": "warning",
+    "rule": "ZA701",
+    "message": "line has 101 characters (max 100)",
+    "help": "break line or use trailing comma to let zig fmt wrap"
+  },
+  {
+    "file": "./src/castle.zig",
+    "line": 82,
+    "column": 101,
+    "severity": "warning",
+    "rule": "ZA701",
+    "message": "line has 115 characters (max 100)",
+    "help": "break line or use trailing comma to let zig fmt wrap"
+  },
+  {
+    "file": "./src/main.zig",
+    "line": 18,
+    "column": 101,
+    "severity": "warning",
+    "rule": "ZA701",
+    "message": "line has 105 characters (max 100)",
+    "help": "break line or use trailing comma to let zig fmt wrap"
+  },
+  {
+    "file": "./src/main.zig",
+    "line": 42,
+    "column": 101,
+    "severity": "warning",
+    "rule": "ZA701",
+    "message": "line has 149 characters (max 100)",
+    "help": "break line or use trailing comma to let zig fmt wrap"
+  },
+  {
+    "file": "./src/main.zig",
+    "line": 78,
+    "column": 101,
+    "severity": "warning",
+    "rule": "ZA701",
+    "message": "line has 108 characters (max 100)",
+    "help": "break line or use trailing comma to let zig fmt wrap"
+  },
+  {
+    "file": "./src/main.zig",
+    "line": 81,
+    "column": 101,
+    "severity": "warning",
+    "rule": "ZA701",
+    "message": "line has 101 characters (max 100)",
+    "help": "break line or use trailing comma to let zig fmt wrap"
+  },
+  {
+    "file": "./src/main.zig",
+    "line": 105,
+    "column": 101,
+    "severity": "warning",
+    "rule": "ZA701",
+    "message": "line has 135 characters (max 100)",
+    "help": "break line or use trailing comma to let zig fmt wrap"
+  },
+  {
+    "file": "./src/main.zig",
+    "line": 109,
+    "column": 101,
+    "severity": "warning",
+    "rule": "ZA701",
+    "message": "line has 117 characters (max 100)",
+    "help": "break line or use trailing comma to let zig fmt wrap"
+  },
+  {
+    "file": "./src/main.zig",
+    "line": 152,
+    "column": 101,
+    "severity": "warning",
+    "rule": "ZA701",
+    "message": "line has 106 characters (max 100)",
+    "help": "break line or use trailing comma to let zig fmt wrap"
+  },
+  {
+    "file": "./src/main.zig",
+    "line": 163,
+    "column": 101,
+    "severity": "warning",
+    "rule": "ZA701",
+    "message": "line has 183 characters (max 100)",
+    "help": "break line or use trailing comma to let zig fmt wrap"
+  },
+  {
+    "file": "./src/main.zig",
+    "line": 167,
+    "column": 101,
+    "severity": "warning",
+    "rule": "ZA701",
+    "message": "line has 106 characters (max 100)",
+    "help": "break line or use trailing comma to let zig fmt wrap"
+  },
+  {
+    "file": "./src/main.zig",
+    "line": 168,
+    "column": 101,
+    "severity": "warning",
+    "rule": "ZA701",
+    "message": "line has 124 characters (max 100)",
+    "help": "break line or use trailing comma to let zig fmt wrap"
+  },
+  {
+    "file": "./src/main.zig",
+    "line": 181,
+    "column": 101,
+    "severity": "warning",
+    "rule": "ZA701",
+    "message": "line has 101 characters (max 100)",
+    "help": "break line or use trailing comma to let zig fmt wrap"
+  },
+  {
+    "file": "./src/main.zig",
+    "line": 190,
+    "column": 101,
+    "severity": "warning",
+    "rule": "ZA701",
+    "message": "line has 129 characters (max 100)",
+    "help": "break line or use trailing comma to let zig fmt wrap"
+  },
+  {
+    "file": "./src/main.zig",
+    "line": 218,
+    "column": 101,
+    "severity": "warning",
+    "rule": "ZA701",
+    "message": "line has 112 characters (max 100)",
+    "help": "break line or use trailing comma to let zig fmt wrap"
+  },
+  {
+    "file": "./src/remove.zig",
+    "line": 30,
+    "column": 101,
+    "severity": "warning",
+    "rule": "ZA701",
+    "message": "line has 120 characters (max 100)",
+    "help": "break line or use trailing comma to let zig fmt wrap"
+  },
+  {
+    "file": "./src/remove.zig",
+    "line": 37,
+    "column": 101,
+    "severity": "warning",
+    "rule": "ZA701",
+    "message": "line has 104 characters (max 100)",
+    "help": "break line or use trailing comma to let zig fmt wrap"
+  },
+  {
+    "file": "./src/remove.zig",
+    "line": 70,
+    "column": 101,
+    "severity": "warning",
+    "rule": "ZA701",
+    "message": "line has 117 characters (max 100)",
+    "help": "break line or use trailing comma to let zig fmt wrap"
+  },
+  {
+    "file": "./src/remove.zig",
+    "line": 90,
+    "column": 101,
+    "severity": "warning",
+    "rule": "ZA701",
+    "message": "line has 117 characters (max 100)",
+    "help": "break line or use trailing comma to let zig fmt wrap"
+  },
+  {
+    "file": "./src/remove.zig",
+    "line": 97,
+    "column": 101,
+    "severity": "warning",
+    "rule": "ZA701",
+    "message": "line has 105 characters (max 100)",
+    "help": "break line or use trailing comma to let zig fmt wrap"
+  },
+  {
+    "file": "./src/remove.zig",
+    "line": 104,
+    "column": 101,
+    "severity": "warning",
+    "rule": "ZA701",
+    "message": "line has 110 characters (max 100)",
+    "help": "break line or use trailing comma to let zig fmt wrap"
+  },
+  {
+    "file": "./src/remove.zig",
+    "line": 136,
+    "column": 101,
+    "severity": "warning",
+    "rule": "ZA701",
+    "message": "line has 105 characters (max 100)",
+    "help": "break line or use trailing comma to let zig fmt wrap"
+  },
+  {
+    "file": "./src/remove.zig",
+    "line": 151,
+    "column": 101,
+    "severity": "warning",
+    "rule": "ZA701",
+    "message": "line has 120 characters (max 100)",
+    "help": "break line or use trailing comma to let zig fmt wrap"
+  },
+  {
+    "file": "./src/remove.zig",
+    "line": 157,
+    "column": 101,
+    "severity": "warning",
+    "rule": "ZA701",
+    "message": "line has 101 characters (max 100)",
+    "help": "break line or use trailing comma to let zig fmt wrap"
+  },
+  {
+    "file": "./src/remove.zig",
+    "line": 205,
+    "column": 101,
+    "severity": "warning",
+    "rule": "ZA701",
+    "message": "line has 101 characters (max 100)",
+    "help": "break line or use trailing comma to let zig fmt wrap"
+  }
+  ]
+}
+{
+  "analyzer": "tests",
+  "count": 8,
+  "issues": [
+  {
+    "file": "./src/update.zig",
+    "line": 201,
+    "column": 1,
+    "severity": "note",
+    "rule": "ZT105",
+    "message": "public function 'diagnostic' is never called from any test",
+    "help": "call or reference it from a test; indirect/integration coverage is statically invisible; an uncalled pub fn is often never semantically analyzed by Zig, so it may not even compile (Fs.realpathAlloc class, EPH-I0218); cross-file reachability merges same-named fns, so a test-reachable same-named fn elsewhere can suppress this note (tree_fuzz apply class, EPH-I0907); evidence is segment-granular: a test-local variable `header` or a non-test value-position segment (`config.mode`) suppresses a same-named pub fn (EPH-I0434)"
+  },
+  {
+    "file": "./src/add.zig",
+    "line": 79,
+    "column": 1,
+    "severity": "note",
+    "rule": "ZT105",
+    "message": "public function 'diagnostic' is never called from any test",
+    "help": "call or reference it from a test; indirect/integration coverage is statically invisible; an uncalled pub fn is often never semantically analyzed by Zig, so it may not even compile (Fs.realpathAlloc class, EPH-I0218); cross-file reachability merges same-named fns, so a test-reachable same-named fn elsewhere can suppress this note (tree_fuzz apply class, EPH-I0907); evidence is segment-granular: a test-local variable `header` or a non-test value-position segment (`config.mode`) suppresses a same-named pub fn (EPH-I0434)"
+  },
+  {
+    "file": "./src/link.zig",
+    "line": 174,
+    "column": 1,
+    "severity": "note",
+    "rule": "ZT105",
+    "message": "public function 'diagnostic' is never called from any test",
+    "help": "call or reference it from a test; indirect/integration coverage is statically invisible; an uncalled pub fn is often never semantically analyzed by Zig, so it may not even compile (Fs.realpathAlloc class, EPH-I0218); cross-file reachability merges same-named fns, so a test-reachable same-named fn elsewhere can suppress this note (tree_fuzz apply class, EPH-I0907); evidence is segment-granular: a test-local variable `header` or a non-test value-position segment (`config.mode`) suppresses a same-named pub fn (EPH-I0434)"
+  },
+  {
+    "file": "./src/new.zig",
+    "line": 106,
+    "column": 1,
+    "severity": "note",
+    "rule": "ZT105",
+    "message": "public function 'diagnostic' is never called from any test",
+    "help": "call or reference it from a test; indirect/integration coverage is statically invisible; an uncalled pub fn is often never semantically analyzed by Zig, so it may not even compile (Fs.realpathAlloc class, EPH-I0218); cross-file reachability merges same-named fns, so a test-reachable same-named fn elsewhere can suppress this note (tree_fuzz apply class, EPH-I0907); evidence is segment-granular: a test-local variable `header` or a non-test value-position segment (`config.mode`) suppresses a same-named pub fn (EPH-I0434)"
+  },
+  {
+    "file": "./src/list.zig",
+    "line": 159,
+    "column": 1,
+    "severity": "note",
+    "rule": "ZT105",
+    "message": "public function 'diagnostic' is never called from any test",
+    "help": "call or reference it from a test; indirect/integration coverage is statically invisible; an uncalled pub fn is often never semantically analyzed by Zig, so it may not even compile (Fs.realpathAlloc class, EPH-I0218); cross-file reachability merges same-named fns, so a test-reachable same-named fn elsewhere can suppress this note (tree_fuzz apply class, EPH-I0907); evidence is segment-granular: a test-local variable `header` or a non-test value-position segment (`config.mode`) suppresses a same-named pub fn (EPH-I0434)"
+  },
+  {
+    "file": "./src/migrate.zig",
+    "line": 220,
+    "column": 1,
+    "severity": "note",
+    "rule": "ZT105",
+    "message": "public function 'diagnostic' is never called from any test",
+    "help": "call or reference it from a test; indirect/integration coverage is statically invisible; an uncalled pub fn is often never semantically analyzed by Zig, so it may not even compile (Fs.realpathAlloc class, EPH-I0218); cross-file reachability merges same-named fns, so a test-reachable same-named fn elsewhere can suppress this note (tree_fuzz apply class, EPH-I0907); evidence is segment-granular: a test-local variable `header` or a non-test value-position segment (`config.mode`) suppresses a same-named pub fn (EPH-I0434)"
+  },
+  {
+    "file": "./src/open.zig",
+    "line": 45,
+    "column": 1,
+    "severity": "note",
+    "rule": "ZT105",
+    "message": "public function 'diagnostic' is never called from any test",
+    "help": "call or reference it from a test; indirect/integration coverage is statically invisible; an uncalled pub fn is often never semantically analyzed by Zig, so it may not even compile (Fs.realpathAlloc class, EPH-I0218); cross-file reachability merges same-named fns, so a test-reachable same-named fn elsewhere can suppress this note (tree_fuzz apply class, EPH-I0907); evidence is segment-granular: a test-local variable `header` or a non-test value-position segment (`config.mode`) suppresses a same-named pub fn (EPH-I0434)"
+  },
+  {
+    "file": "./src/remove.zig",
+    "line": 181,
+    "column": 1,
+    "severity": "note",
+    "rule": "ZT105",
+    "message": "public function 'diagnostic' is never called from any test",
+    "help": "call or reference it from a test; indirect/integration coverage is statically invisible; an uncalled pub fn is often never semantically analyzed by Zig, so it may not even compile (Fs.realpathAlloc class, EPH-I0218); cross-file reachability merges same-named fns, so a test-reachable same-named fn elsewhere can suppress this note (tree_fuzz apply class, EPH-I0907); evidence is segment-granular: a test-local variable `header` or a non-test value-position segment (`config.mode`) suppresses a same-named pub fn (EPH-I0434)"
+  }
+  ]
+}
+{
+  "analyzer": "concurrency",
+  "count": 0,
+  "issues": [
+  ]
+}
+{
+  "summary": {
+    "files": 15,
+    "code_lines": 2420,
+    "ast_parsed": 15,
+    "ast_skipped": 0,
+    "issues": {
+      "orphans": 13,
+      "memory": 0,
+      "errors": 0,
+      "unused": 0,
+      "complexity": 30,
+      "format": 0,
+      "style": 117,
+      "null_safety": 0,
+      "panic": 0,
+      "tests": 0,
+      "concurrency": 0,
+      "notes": 8,
+      "total": 168
+    },
+    "quality": {
+      "not_implemented": 0,
+      "todos": 0
+    },
+    "pruned_dirs": 1,
+    "ast_skipped_cap": 0,
+    "ast_skipped_nesting": 0,
+    "ast_skipped_parse": 0,
+    "ast_skipped_spawn": 0,
+    "status": "issues_found",
+    "suppressed": {"inline": 0, "known_issues": 0, "config_disable": 0, "config_exclude": 0, "orphan_exclude": 0, "total": 0}
+  }
+}

@@ -1,0 +1,223 @@
+{
+  "analyzer": "orphans",
+  "count": 0,
+  "issues": [
+  ]
+}
+{
+  "analyzer": "memory",
+  "count": 1,
+  "issues": [
+  {
+    "file": "fixtures/positive.zig",
+    "line": 12,
+    "column": 10,
+    "severity": "error",
+    "rule": "ZA106",
+    "message": "double-free: 'buffer' freed on 11",
+    "help": "remove duplicate free"
+  }
+  ]
+}
+{
+  "analyzer": "errors",
+  "count": 1,
+  "issues": [
+  {
+    "file": "fixtures/positive.zig",
+    "line": 24,
+    "column": 10,
+    "severity": "warning",
+    "rule": "ZA201",
+    "message": "silent catch {} discards error",
+    "help": "use catch |err| with logging, or propagate with try"
+  }
+  ]
+}
+{
+  "analyzer": "null-safety",
+  "count": 0,
+  "issues": [
+  ]
+}
+{
+  "analyzer": "panic",
+  "count": 0,
+  "issues": [
+  ]
+}
+{
+  "analyzer": "unused",
+  "count": 0,
+  "issues": [
+  ]
+}
+{
+  "analyzer": "complexity",
+  "count": 0,
+  "issues": [
+  ]
+}
+{
+  "analyzer": "format",
+  "count": 0,
+  "issues": [
+  ]
+}
+{
+  "analyzer": "naming",
+  "count": 0,
+  "issues": [
+  ]
+}
+{
+  "analyzer": "style",
+  "count": 0,
+  "issues": [
+  ]
+}
+{
+  "analyzer": "tests",
+  "count": 11,
+  "issues": [
+  {
+    "file": "fixtures/positive.zig",
+    "line": 4,
+    "column": 1,
+    "severity": "note",
+    "rule": "ZT105",
+    "message": "public function 'leak' is never called from any test",
+    "help": "call or reference it from a test; indirect/integration coverage is statically invisible; an uncalled pub fn is often never semantically analyzed by Zig, so it may not even compile (Fs.realpathAlloc class, EPH-I0218); cross-file reachability merges same-named fns, so a test-reachable same-named fn elsewhere can suppress this note (tree_fuzz apply class, EPH-I0907); evidence is segment-granular: a test-local variable `header` or a non-test value-position segment (`config.mode`) suppresses a same-named pub fn (EPH-I0434)"
+  },
+  {
+    "file": "fixtures/positive.zig",
+    "line": 9,
+    "column": 1,
+    "severity": "note",
+    "rule": "ZT105",
+    "message": "public function 'doubleFree' is never called from any test",
+    "help": "call or reference it from a test; indirect/integration coverage is statically invisible; an uncalled pub fn is often never semantically analyzed by Zig, so it may not even compile (Fs.realpathAlloc class, EPH-I0218); cross-file reachability merges same-named fns, so a test-reachable same-named fn elsewhere can suppress this note (tree_fuzz apply class, EPH-I0907); evidence is segment-granular: a test-local variable `header` or a non-test value-position segment (`config.mode`) suppresses a same-named pub fn (EPH-I0434)"
+  },
+  {
+    "file": "fixtures/positive.zig",
+    "line": 15,
+    "column": 1,
+    "severity": "note",
+    "rule": "ZT105",
+    "message": "public function 'unwrap' is never called from any test",
+    "help": "call or reference it from a test; indirect/integration coverage is statically invisible; an uncalled pub fn is often never semantically analyzed by Zig, so it may not even compile (Fs.realpathAlloc class, EPH-I0218); cross-file reachability merges same-named fns, so a test-reachable same-named fn elsewhere can suppress this note (tree_fuzz apply class, EPH-I0907); evidence is segment-granular: a test-local variable `header` or a non-test value-position segment (`config.mode`) suppresses a same-named pub fn (EPH-I0434)"
+  },
+  {
+    "file": "fixtures/positive.zig",
+    "line": 23,
+    "column": 1,
+    "severity": "note",
+    "rule": "ZT105",
+    "message": "public function 'discardError' is never called from any test",
+    "help": "call or reference it from a test; indirect/integration coverage is statically invisible; an uncalled pub fn is often never semantically analyzed by Zig, so it may not even compile (Fs.realpathAlloc class, EPH-I0218); cross-file reachability merges same-named fns, so a test-reachable same-named fn elsewhere can suppress this note (tree_fuzz apply class, EPH-I0907); evidence is segment-granular: a test-local variable `header` or a non-test value-position segment (`config.mode`) suppresses a same-named pub fn (EPH-I0434)"
+  },
+  {
+    "file": "fixtures/positive.zig",
+    "line": 27,
+    "column": 1,
+    "severity": "note",
+    "rule": "ZT105",
+    "message": "public function 'division' is never called from any test",
+    "help": "call or reference it from a test; indirect/integration coverage is statically invisible; an uncalled pub fn is often never semantically analyzed by Zig, so it may not even compile (Fs.realpathAlloc class, EPH-I0218); cross-file reachability merges same-named fns, so a test-reachable same-named fn elsewhere can suppress this note (tree_fuzz apply class, EPH-I0907); evidence is segment-granular: a test-local variable `header` or a non-test value-position segment (`config.mode`) suppresses a same-named pub fn (EPH-I0434)"
+  },
+  {
+    "file": "fixtures/positive.zig",
+    "line": 34,
+    "column": 1,
+    "severity": "note",
+    "rule": "ZT105",
+    "message": "public function 'deleteUnvalidated' is never called from any test",
+    "help": "call or reference it from a test; indirect/integration coverage is statically invisible; an uncalled pub fn is often never semantically analyzed by Zig, so it may not even compile (Fs.realpathAlloc class, EPH-I0218); cross-file reachability merges same-named fns, so a test-reachable same-named fn elsewhere can suppress this note (tree_fuzz apply class, EPH-I0907); evidence is segment-granular: a test-local variable `header` or a non-test value-position segment (`config.mode`) suppresses a same-named pub fn (EPH-I0434)"
+  },
+  {
+    "file": "fixtures/negative.zig",
+    "line": 4,
+    "column": 1,
+    "severity": "note",
+    "rule": "ZT105",
+    "message": "public function 'allocateAndFree' is never called from any test",
+    "help": "call or reference it from a test; indirect/integration coverage is statically invisible; an uncalled pub fn is often never semantically analyzed by Zig, so it may not even compile (Fs.realpathAlloc class, EPH-I0218); cross-file reachability merges same-named fns, so a test-reachable same-named fn elsewhere can suppress this note (tree_fuzz apply class, EPH-I0907); evidence is segment-granular: a test-local variable `header` or a non-test value-position segment (`config.mode`) suppresses a same-named pub fn (EPH-I0434)"
+  },
+  {
+    "file": "fixtures/negative.zig",
+    "line": 10,
+    "column": 1,
+    "severity": "note",
+    "rule": "ZT105",
+    "message": "public function 'unwrap' is never called from any test",
+    "help": "call or reference it from a test; indirect/integration coverage is statically invisible; an uncalled pub fn is often never semantically analyzed by Zig, so it may not even compile (Fs.realpathAlloc class, EPH-I0218); cross-file reachability merges same-named fns, so a test-reachable same-named fn elsewhere can suppress this note (tree_fuzz apply class, EPH-I0907); evidence is segment-granular: a test-local variable `header` or a non-test value-position segment (`config.mode`) suppresses a same-named pub fn (EPH-I0434)"
+  },
+  {
+    "file": "fixtures/negative.zig",
+    "line": 19,
+    "column": 1,
+    "severity": "note",
+    "rule": "ZT105",
+    "message": "public function 'handleError' is never called from any test",
+    "help": "call or reference it from a test; indirect/integration coverage is statically invisible; an uncalled pub fn is often never semantically analyzed by Zig, so it may not even compile (Fs.realpathAlloc class, EPH-I0218); cross-file reachability merges same-named fns, so a test-reachable same-named fn elsewhere can suppress this note (tree_fuzz apply class, EPH-I0907); evidence is segment-granular: a test-local variable `header` or a non-test value-position segment (`config.mode`) suppresses a same-named pub fn (EPH-I0434)"
+  },
+  {
+    "file": "fixtures/negative.zig",
+    "line": 24,
+    "column": 1,
+    "severity": "note",
+    "rule": "ZT105",
+    "message": "public function 'division' is never called from any test",
+    "help": "call or reference it from a test; indirect/integration coverage is statically invisible; an uncalled pub fn is often never semantically analyzed by Zig, so it may not even compile (Fs.realpathAlloc class, EPH-I0218); cross-file reachability merges same-named fns, so a test-reachable same-named fn elsewhere can suppress this note (tree_fuzz apply class, EPH-I0907); evidence is segment-granular: a test-local variable `header` or a non-test value-position segment (`config.mode`) suppresses a same-named pub fn (EPH-I0434)"
+  },
+  {
+    "file": "fixtures/negative.zig",
+    "line": 29,
+    "column": 1,
+    "severity": "note",
+    "rule": "ZT105",
+    "message": "public function 'deleteValidated' is never called from any test",
+    "help": "call or reference it from a test; indirect/integration coverage is statically invisible; an uncalled pub fn is often never semantically analyzed by Zig, so it may not even compile (Fs.realpathAlloc class, EPH-I0218); cross-file reachability merges same-named fns, so a test-reachable same-named fn elsewhere can suppress this note (tree_fuzz apply class, EPH-I0907); evidence is segment-granular: a test-local variable `header` or a non-test value-position segment (`config.mode`) suppresses a same-named pub fn (EPH-I0434)"
+  }
+  ]
+}
+{
+  "analyzer": "concurrency",
+  "count": 0,
+  "issues": [
+  ]
+}
+{
+  "summary": {
+    "files": 2,
+    "code_lines": 52,
+    "ast_parsed": 2,
+    "ast_skipped": 0,
+    "issues": {
+      "orphans": 0,
+      "memory": 1,
+      "errors": 1,
+      "unused": 0,
+      "complexity": 0,
+      "format": 0,
+      "style": 0,
+      "null_safety": 0,
+      "panic": 0,
+      "tests": 0,
+      "concurrency": 0,
+      "notes": 11,
+      "total": 13
+    },
+    "quality": {
+      "not_implemented": 0,
+      "todos": 0
+    },
+    "pruned_dirs": 0,
+    "ast_skipped_cap": 0,
+    "ast_skipped_nesting": 0,
+    "ast_skipped_parse": 0,
+    "ast_skipped_spawn": 0,
+    "status": "issues_found",
+    "suppressed": {"inline": 0, "known_issues": 0, "config_disable": 0, "config_exclude": 0, "orphan_exclude": 0, "total": 0}
+  }
+}
