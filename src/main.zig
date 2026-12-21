@@ -5,6 +5,7 @@ const scaffold = @import("new.zig");
 const open = @import("open.zig");
 const list = @import("list.zig");
 const link = @import("link.zig");
+const remove = @import("remove.zig");
 const update = @import("update.zig");
 const help = @import("help.zig");
 const options = @import("options.zig");
@@ -12,7 +13,7 @@ const options = @import("options.zig");
 const Result = struct {
     status: u8 = 0,
     message: []const u8 = "",
-    action: enum { print, add, new, list, open, link, unlink, update } = .print,
+    action: enum { print, add, new, list, open, link, unlink, remove, update } = .print,
 };
 
 fn versionMessage(comptime tag: []const u8) []const u8 {
@@ -53,6 +54,7 @@ fn dispatchParsed(parsed: options.Parsed) Result {
         .open => if (args.len == 2) .{ .action = .open } else invalid,
         .link => if (args.len == 2) .{ .action = .link } else invalid,
         .unlink => if (args.len == 2) .{ .action = .unlink } else invalid,
+        .remove => if (args.len == 2) .{ .action = .remove } else invalid,
         .update => if (args.len == 2) .{ .action = .update } else invalid,
     };
 }
@@ -82,6 +84,9 @@ pub fn main(init: std.process.Init) !u8 {
         .add => add.run(init, args[1], if (args.len == 3) args[2] else null, opts) catch |err| {
             result = .{ .status = 1, .message = add.diagnostic(err) };
         },
+        .remove => remove.run(init, args[1], opts) catch |err| {
+            result = .{ .status = 1, .message = remove.diagnostic(err) };
+        },
         .update => {
             result.message = update.run(init, args[1], opts.dry_run) catch |err| {
                 std.debug.print("Cannot update {s}: {s}. Inspect the castle with git status.\n", .{ args[1], update.diagnostic(err) });
@@ -100,6 +105,7 @@ pub fn main(init: std.process.Init) !u8 {
 
 // LCOV_EXCL_START
 test {
+    _ = remove;
     _ = update;
     _ = scaffold;
     _ = open;
@@ -116,7 +122,7 @@ test "overview lists each primary command once and labels aliases" {
     inline for (@typeInfo(help.Command).@"enum".field_names) |name| {
         try std.testing.expectEqual(1, std.mem.count(u8, result.message, "\n  " ++ name ++ " "));
     }
-    try std.testing.expectEqual(9, std.mem.count(u8, result.message, "\n  "));
+    try std.testing.expectEqual(10, std.mem.count(u8, result.message, "\n  "));
     try std.testing.expectEqual(0, std.mem.count(u8, result.message, "[planned]"));
     try std.testing.expectEqual(1, std.mem.count(u8, result.message, "(alias clone)"));
     try std.testing.expectEqual(1, std.mem.count(u8, result.message, "(alias pull)"));
@@ -139,7 +145,7 @@ fn expectSameResult(expected: Result, actual: Result) !void {
 }
 
 test "aliases share help, usage errors and dispatch with primary commands" {
-    for ([_][]const u8{ "add", "update", "list", "open", "new" }, [_][]const u8{ "clone", "pull", "show_path", "cd", "generate" }) |name, alias| {
+    for ([_][]const u8{ "add", "update", "list", "open", "new", "remove", "remove" }, [_][]const u8{ "clone", "pull", "show_path", "cd", "generate", "destroy", "rm" }) |name, alias| {
         try expectSameResult(dispatch(&.{ "help", name }), dispatch(&.{ "help", alias }));
         try expectSameResult(dispatch(&.{name}), dispatch(&.{alias}));
         try expectSameResult(dispatch(&.{ name, "repo" }), dispatch(&.{ alias, "repo" }));
@@ -189,7 +195,7 @@ test "add accepts an optional castle name" {
 test "missing, unknown and malformed commands return usage errors" {
     try std.testing.expectEqual(2, dispatch(&.{}).status);
     try std.testing.expectEqual(2, dispatch(&.{"unknown"}).status);
-    for ([_][]const u8{ "add", "new", "open", "link", "unlink", "update" }) |name| {
+    for ([_][]const u8{ "add", "new", "open", "link", "unlink", "remove", "update" }) |name| {
         try std.testing.expectEqual(2, dispatch(&.{name}).status);
     }
     try std.testing.expectEqual(2, dispatch(&.{ "add", "repo", "name", "extra" }).status);

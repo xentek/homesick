@@ -95,8 +95,8 @@ homezick help update
 ```
 
 Homezick accepts `clone` for `add`, `generate` for `new`, `pull` for `update`,
-`show_path` for `list` and `cd` for `open`. Each alias uses the same arguments
-and help page as its command.
+`show_path` for `list`, `cd` for `open` and both `destroy` and `rm` for `remove`.
+Each alias uses the same arguments and help page as its command.
 For example, `homezick help clone` shows the `add` page.
 
 ## Runtime options
@@ -107,8 +107,8 @@ separately. Use `--` to end option parsing. Aliases take the same options.
 `-q` or `--quiet` hides routine messages. Help, version output, previews,
 prompts, errors and safety warnings remain visible.
 
-Use `-d` or `--dry-run` with `add`, `new`, `open`, `link`, `unlink` or `update`
-to print a plan without changing files, links or Git state. Previews never prompt.
+Use `-d` or `--dry-run` with `add`, `new`, `open`, `link`, `unlink`, `update` or
+`remove` to print a plan without changing files, links or Git state. Previews never prompt.
 
 ```sh
 homezick -d add https://github.com/example/dotfiles.git work
@@ -150,7 +150,7 @@ and `--skip-quiet` flags with status 2.
 Homezick looks in `~/.homezick/repos` first. Only a missing castle allows
 lookup in `~/.homesick/repos`. Unsafe or unreadable paths stop the command.
 If a name appears in both places, Homezick shows both paths and refuses
-to link, unlink or update that castle. Adding a name already in either
+to link, unlink, update or remove that castle. Adding a name already in either
 store also fails. Homezick never moves castles or renames their manifests.
 
 The examples below use the new store. For a legacy castle, use its
@@ -393,6 +393,45 @@ git branch -vv
 ```
 
 Use Git directly inside the castle for commits, pushes and conflict resolution.
+
+## Remove a local castle
+
+**Removal deletes the local checkout, including its Git metadata.**
+Back up anything you need first, including custom Git configuration and
+hooks. To keep the checkout and remove only its links, use `unlink`.
+
+```sh
+homezick remove work --dry-run
+homezick remove work
+```
+
+The preview checks local files and cached Git refs offline. A real removal
+also reads live refs from `origin` without fetching or changing the remote.
+Homezick shows the absolute checkout path and the matching links. Type
+`yes` or `y` and press Enter to confirm. Any other answer, including EOF,
+cancels. Quiet mode keeps the plan and prompt visible. `--force` is rejected.
+
+Homezick requires a clean, standalone full clone with an upstream on
+`origin`. Local branches must match their same-named tracking refs.
+Branches, tags and cached origin refs must match the live remote. Even a
+checkout behind its remote can fail this check. Removal also stops for
+ignored or untracked files, hidden index entries, stashes, unreachable
+objects, unfinished Git operations, submodules or linked worktrees.
+
+If removal stops, inspect the checkout before deciding what to back up.
+
+```sh
+git -C "$(homezick list work)" status --ignored
+git -C "$(homezick list work)" branch -avv
+git -C "$(homezick list work)" stash list
+```
+
+After confirmation Homezick checks the checkout and links again. Only
+links to the castle's current entries are removed. Shared directories,
+unrelated files and other symlinks stay in place. If an unlink fails,
+Homezick stops and reports how many links it removed. The checkout stays
+available so you can inspect it and use `homezick link work` to restore
+missing links.
 
 ## Development
 

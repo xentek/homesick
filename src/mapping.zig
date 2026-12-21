@@ -70,6 +70,10 @@ fn lessThan(_: void, a: Path, b: Path) bool {
 pub fn collect(io: Io, arena: std.mem.Allocator, root: Dir, name: Path) !Plan {
     const repo = try castle.resolve(io, root, name, .modify);
     defer repo.close(io);
+    return collectRepo(io, arena, repo);
+}
+
+pub fn collectRepo(io: Io, arena: std.mem.Allocator, repo: Dir) !Plan {
     const home = try repo.openDir(io, "home", .{ .follow_symlinks = false });
     defer home.close(io);
     const source = try home.realPathFileAlloc(io, ".", arena);

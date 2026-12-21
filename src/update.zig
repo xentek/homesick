@@ -10,14 +10,14 @@ fn decide(local: usize, remote: usize) Decision {
     return if (remote == 0) .current else .advance;
 }
 
-const State = struct {
+pub const State = struct {
     branch: Str,
     head: Str,
     remote_ref: Str,
     tracking: Str,
     url: Str,
 
-    fn same(a: State, b: State) bool {
+    pub fn same(a: State, b: State) bool {
         inline for (@typeInfo(State).@"struct".field_names) |name| {
             if (!std.mem.eql(u8, @field(a, name), @field(b, name))) return false;
         }
@@ -25,11 +25,12 @@ const State = struct {
     }
 };
 
-const Git = struct {
+pub const Git = struct {
     io: std.Io,
     arena: std.mem.Allocator,
     dir: Dir,
     offline: bool = false,
+    reject_warnings: bool = false,
 
     // Keep revision and path arguments separate. Git output can contain URLs
     // with credentials, so only return our own diagnostics to the user.
@@ -43,9 +44,9 @@ const Git = struct {
         };
     }
 
-    fn run(g: Git, args: []const Str, failure: anyerror) !Str {
+    pub fn run(g: Git, args: []const Str, failure: anyerror) !Str {
         const result = try g.execute(args);
-        if (!result.term.success()) return failure;
+        if (!result.term.success() or (g.reject_warnings and result.stderr.len != 0)) return failure;
         return std.mem.trimEnd(u8, result.stdout, "\n");
     }
 
@@ -76,7 +77,7 @@ const Git = struct {
         }
     }
 
-    fn inspect(g: Git) !State {
+    pub fn inspect(g: Git) !State {
         const root = try g.run(&.{ "rev-parse", "--is-inside-work-tree", "--show-prefix" }, error.NotRoot);
         if (!std.mem.eql(u8, root, "true")) return error.NotRoot;
         try g.checkClean();
@@ -160,15 +161,19 @@ const Git = struct {
     }
 };
 
+pub fn checkEnvironment(init: std.process.Init) !void {
+    for ([_]Str{ "GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR", "GIT_OBJECT_DIRECTORY" }) |key| {
+        if (init.environ_map.contains(key)) return error.Redirected;
+    }
+}
+
 pub fn run(init: std.process.Init, name: Str, dry_run: bool) !Str {
     if (!castle.validName(name)) return error.InvalidCastle;
     const io = init.io;
     const arena = init.arena.allocator();
     const home = init.environ_map.get("HOME") orelse return error.InvalidHome;
     if (!Dir.path.isAbsolute(home)) return error.InvalidHome;
-    for ([_]Str{ "GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR", "GIT_OBJECT_DIRECTORY" }) |key| {
-        if (init.environ_map.contains(key)) return error.Redirected;
-    }
+    try checkEnvironment(init);
     const root = try Dir.openDirAbsolute(io, home, .{});
     defer root.close(io);
     const dir = try castle.resolve(io, root, name, .modify);

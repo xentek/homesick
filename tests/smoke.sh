@@ -39,7 +39,7 @@ cp "$binary" "$tmp/homezick"
     check 0 version
     cmp "$tmp/expected" "$tmp/out"
     check 0 help
-    for topic in add clone new generate list show_path open cd link unlink update pull version help; do
+    for topic in add clone new generate list show_path open cd link unlink remove destroy rm update pull version help; do
         check 0 help "$topic"
     done
 )
@@ -104,3 +104,4 @@ sh tests/open.sh "$binary" "$tmp"
 python3 tests/new.py "$binary"
 python3 tests/list.py "$binary"
 python3 tests/update.py "$binary"
+python3 tests/remove.py "$binary"

@@ -16,14 +16,14 @@ fn confirm(input: *Io.Reader) !bool {
 
 // Move the inspected entry aside and recheck its identity before removing it.
 // A concurrent replacement must survive, even if it appeared after statFile.
-const Saved = struct {
+pub const Saved = struct {
     dir: Dir,
     name: Path,
     backup: [prefix.len + 32]u8,
 
     const prefix = ".homesick-replace-";
 
-    fn move(io: Io, dir: Dir, name: Path, original: Dir.Stat) !Saved {
+    pub fn move(io: Io, dir: Dir, name: Path, original: Dir.Stat) !Saved {
         var random: [16]u8 = undefined;
         io.random(&random);
         const saved: Saved = .{ .dir = dir, .name = name, .backup = (prefix ++ std.fmt.bytesToHex(random, .lower)).* };
@@ -35,7 +35,7 @@ const Saved = struct {
         return saved;
     }
 
-    fn restore(self: *const Saved, io: Io) void {
+    pub fn restore(self: *const Saved, io: Io) void {
         self.dir.renamePreserve(&self.backup, self.dir, self.name, io) catch
             std.debug.print("Could not restore {s}. Original saved as {s}\n", .{ self.name, self.backup });
     }
@@ -70,11 +70,15 @@ fn removeLink(io: Io, arena: std.mem.Allocator, dir: Dir, path: Path, source: Pa
         return;
     }
     if (opts.dry_run) return Options.preview(io, arena, "Would unlink ~/{s}", .{path});
+    try unlinkOwned(io, arena, dir, name, source, stat);
+    if (!opts.quiet) std.debug.print("Unlinked ~/{s}\n", .{path});
+}
+
+pub fn unlinkOwned(io: Io, arena: std.mem.Allocator, dir: Dir, name: Path, source: Path, stat: Dir.Stat) !void {
     const saved = try Saved.move(io, dir, name, stat);
     errdefer saved.restore(io);
     if (!try mapping.matches(io, arena, dir, &saved.backup, source)) return error.DestinationChanged;
     try dir.deleteFile(io, &saved.backup);
-    if (!opts.quiet) std.debug.print("Unlinked ~/{s}\n", .{path});
 }
 
 fn missing(io: Io, arena: std.mem.Allocator, path: Path, opts: Options) !void {

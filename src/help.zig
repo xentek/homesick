@@ -1,6 +1,6 @@
 const std = @import("std");
 
-pub const Command = enum { add, new, list, open, link, unlink, update, version, help };
+pub const Command = enum { add, new, list, open, link, unlink, remove, update, version, help };
 
 const quiet = "-q, --quiet suppress routine messages, keeping requested output and warnings.";
 const preview = "-d, --dry-run preview without changes or remote access.";
@@ -11,7 +11,7 @@ const placement = "Put flags before or after the command or its arguments. Use -
 const Entry = struct {
     command: Command,
     args: []const u8 = "",
-    alias: ?[]const u8 = null,
+    aliases: []const []const u8 = &.{},
     summary: []const u8,
     description: []const u8,
     example: []const u8,
@@ -24,8 +24,14 @@ const Entry = struct {
         return "Usage: homezick " ++ self.syntax() ++ "\n";
     }
 
+    fn aliasText(comptime self: Entry) []const u8 {
+        var text: []const u8 = "";
+        for (self.aliases, 0..) |name, i| text = text ++ (if (i == 0) "" else ", ") ++ name;
+        return text;
+    }
+
     fn detail(comptime self: Entry) []const u8 {
-        const alias = if (self.alias) |name| "Alias: " ++ name ++ "\n" else "";
+        const alias = if (self.aliases.len != 0) "Alias: " ++ self.aliasText() ++ "\n" else "";
         const flags = switch (self.command) {
             .help, .version, .list => quiet,
             .new => quiet ++ "\n" ++ preview ++ "\n--subdir creates a shared .config directory. Use --subdir=.local for another hidden directory.",
@@ -41,7 +47,7 @@ const entries = [_]Entry{
     .{
         .command = .add,
         .args = " <git-repo> [castle]",
-        .alias = "clone",
+        .aliases = &.{"clone"},
         .summary = "Clone a dotfiles repository",
         .description =
         \\Give a Git URL or local path. Homezick uses Git on PATH to clone into
@@ -56,7 +62,7 @@ const entries = [_]Entry{
     .{
         .command = .new,
         .args = " <castle> [path]",
-        .alias = "generate",
+        .aliases = &.{"generate"},
         .summary = "Create a dotfiles repository",
         .description =
         \\Write home/.homezick-example under ~/.homezick/repos/<castle>,
@@ -73,7 +79,7 @@ const entries = [_]Entry{
     .{
         .command = .list,
         .args = " [castle]",
-        .alias = "show_path",
+        .aliases = &.{"show_path"},
         .summary = "List castles or print one path",
         .description =
         \\List both stores by name with remote, absolute path and migration status.
@@ -87,7 +93,7 @@ const entries = [_]Entry{
     .{
         .command = .open,
         .args = " <castle>",
-        .alias = "cd",
+        .aliases = &.{"cd"},
         .summary = "Start a shell in a castle",
         .description =
         \\Start an interactive shell at the castle root in either store.
@@ -129,9 +135,23 @@ const entries = [_]Entry{
         .example = "unlink work",
     },
     .{
+        .command = .remove,
+        .args = " <castle>",
+        .aliases = &.{ "destroy", "rm" },
+        .summary = "Remove owned links and a local clone",
+        .description =
+        \\Show the checkout and matching links, then ask before deleting them.
+        \\Only a clean standalone clone with verified origin refs can be removed.
+        \\Local changes, ignored files, stashes and uncertain backups stop removal.
+        \\Use --dry-run for an offline preview. A real removal checks live refs
+        \\and requires y or yes. EOF cancels. The remote is never deleted.
+        ,
+        .example = "remove work --dry-run",
+    },
+    .{
         .command = .update,
         .args = " <castle>",
-        .alias = "pull",
+        .aliases = &.{"pull"},
         .summary = "Fast-forward a clean castle",
         .description =
         \\Look in ~/.homezick/repos then ~/.homesick/repos. Duplicate names
@@ -170,11 +190,11 @@ pub const overview = blk: {
     @setEvalBranchQuota(20000);
     var text: []const u8 = "Usage: homezick <command>\n\n";
     for (entries) |entry| {
-        const alias = if (entry.alias) |name| " (alias " ++ name ++ ")" else "";
+        const alias = if (entry.aliases.len != 0) " (alias " ++ entry.aliasText() ++ ")" else "";
         text = text ++ std.fmt.comptimePrint("  {s:<25} {s}{s}\n", .{ entry.syntax(), entry.summary, alias });
     }
     break :blk text ++ "\n" ++ placement ++ "\n" ++ quiet ++ "\n" ++
-        "Add, new, open, link, unlink and update: " ++ preview ++ "\nLink only: " ++ conflicts ++
+        "Add, new, open, link, unlink, remove and update: " ++ preview ++ "\nLink only: " ++ conflicts ++
         "\n-v and --version are deprecated. Use 'homezick version'.\nRun 'homezick help <command>' for details.\n";
 };
 
@@ -186,11 +206,9 @@ const Topic = struct {
 
 pub fn lookup(name: []const u8) ?Topic {
     inline for (entries) |entry| {
-        if (std.mem.eql(u8, name, @tagName(entry.command)) or
-            (entry.alias != null and std.mem.eql(u8, name, entry.alias.?)))
-        {
-            return comptime Topic{ .command = entry.command, .usage = entry.usage(), .detail = entry.detail() };
-        }
+        const topic = comptime Topic{ .command = entry.command, .usage = entry.usage(), .detail = entry.detail() };
+        if (std.mem.eql(u8, name, @tagName(entry.command))) return topic;
+        inline for (entry.aliases) |alias| if (std.mem.eql(u8, name, alias)) return topic;
     }
     return null;
 }
