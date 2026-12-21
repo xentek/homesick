@@ -69,6 +69,12 @@ jobs:
           zig fmt --check build.zig src
           zig build
 
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+        with:
+          cosign-release: v3.1.7
+      - name: Check the release verifier
+        run: cosign version
+
       - name: Run unit and CLI smoke tests
         run: zig build test -Dtag="${{ steps.version.outputs.tag }}" --summary all
 
@@ -110,9 +116,49 @@ jobs:
       - name: Test the piped installer with offline release fixtures
         run: python3 -B tests/installer.py
 
-  publish:
+  sign:
     if: github.event_name == 'push' && github.ref_type == 'tag'
     needs: [check, smoke]
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - uses: actions/download-artifact@v5
+        with:
+          name: packages
+          path: dist
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+        with:
+          cosign-release: v3.1.7
+      - name: Sign and verify the tested manifest
+        run: |
+          cd dist
+          sha256sum --check SHA256SUMS
+          cosign sign-blob --yes --bundle SHA256SUMS.sigstore.json SHA256SUMS
+          identity="https://github.com/xentek/homezick/.github/workflows/ci.yml@$GITHUB_REF"
+          verify() {
+            cosign verify-blob "$1" --bundle SHA256SUMS.sigstore.json \
+              --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+              --certificate-identity "$2"
+          }
+          verify SHA256SUMS "$identity"
+          if verify SHA256SUMS "$identity-wrong-tag"; then exit 1; fi
+          if verify SHA256SUMS "https://github.com/other/repo/.github/workflows/ci.yml@$GITHUB_REF"; then exit 1; fi
+          cp SHA256SUMS modified
+          printf '\n' >> modified
+          if verify modified "$identity"; then exit 1; fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: signature
+          path: dist/SHA256SUMS.sigstore.json
+          if-no-files-found: error
+          overwrite: true
+
+  publish:
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    needs: [check, smoke, sign]
     runs-on: ubuntu-26.04
     timeout-minutes: 10
     permissions:
@@ -123,6 +169,13 @@ jobs:
         with:
           name: packages
           path: dist
+      - uses: actions/download-artifact@v5
+        with:
+          name: signature
+          path: dist
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+        with:
+          cosign-release: v3.1.7
       - name: Publish verified archives and check downloaded assets
         env:
           GH_TOKEN: ${{ github.token }}
@@ -133,6 +186,9 @@ jobs:
         run: |
           set -euo pipefail
           cd dist
+          cosign verify-blob SHA256SUMS --bundle SHA256SUMS.sigstore.json \
+            --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+            --certificate-identity "https://github.com/xentek/homezick/.github/workflows/ci.yml@$GITHUB_REF"
           sha256sum --check SHA256SUMS
           test "$(gh api "repos/$GH_REPO/commits/$TAG" --jq .sha)" = "$GITHUB_SHA"
           notes="Verified Linux and macOS builds. See README.md for installation and checksum verification."
@@ -144,10 +200,11 @@ jobs:
             expected_latest=$(gh api "repos/$GH_REPO/releases/latest" --jq .tag_name)
           fi
           gh release create "$TAG" --verify-tag --title "Homezick $TAG" --generate-notes --notes "$notes" \
-            --latest="$LATEST" --prerelease="$PRERELEASE" SHA256SUMS *.tar.gz
+            --latest="$LATEST" --prerelease="$PRERELEASE" SHA256SUMS SHA256SUMS.sigstore.json *.tar.gz
           test "$(gh api "repos/$GH_REPO/releases/latest" --jq .tag_name)" = "$expected_latest"
           gh release download "$TAG" --dir downloaded
           cmp SHA256SUMS downloaded/SHA256SUMS
+          cmp SHA256SUMS.sigstore.json downloaded/SHA256SUMS.sigstore.json
           (cd downloaded && sha256sum --check SHA256SUMS)
 
   site:
@@ -227,9 +284,13 @@ jobs:
             if python3 -B tests/pages.py --live; then exit 0; fi
           done
           exit 1
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+        with:
+          cosign-release: v3.1.7
       - name: Smoke-test the verified installer against Latest in an empty home
         run: |
-          home=$(mktemp -d)
-          env -i HOME="$home" PATH=/usr/bin:/bin setsid --wait sh installer.sh </dev/null
+          installer_home=$(mktemp -d)
+          verifier_dir=$(dirname "$(command -v cosign)")
+          env -i HOME="$installer_home" PATH="$verifier_dir:/usr/bin:/bin" setsid --wait sh installer.sh </dev/null
           latest=$(curl -qfsSL https://api.github.com/repos/xentek/homezick/releases/latest | jq -er .tag_name)
-          test "$("$home/.local/bin/homezick" version)" = "homezick $latest"
+          test "$("$installer_home/.local/bin/homezick" version)" = "homezick $latest"

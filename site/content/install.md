@@ -5,7 +5,7 @@ description = "Install or upgrade Homezick on Linux and macOS."
 +++
 
 The installer supports Linux and macOS on x86_64 and ARM64. You need
-`curl`, `jq`, `tar`, `gzip` and either `sha256sum` or `shasum`. Install Git
+`curl`, `jq`, `tar`, `gzip`, Cosign 3.x and either `sha256sum` or `shasum`. Install Git
 to clone and update castles.
 
 ## Review and install
@@ -19,9 +19,12 @@ less installer.sh
 sh installer.sh
 ```
 
-The installer checks the archive against the latest stable release’s
-checksums. This detects damaged downloads. The checksums are published
-alongside the archive and do not authenticate the publisher independently.
+Install Cosign from a trusted package manager (for example,
+`brew install cosign`) or follow the [Cosign installation guide](https://docs.sigstore.dev/cosign/system_config/installation/).
+The installer verifies the signed checksum manifest against the Homezick
+release workflow and exact tag before checking the archive. Starting with
+v0.17.0, releases include a Sigstore bundle. Older releases require manual
+checksum verification. Review the installer script itself before running it.
 
 By default the executable goes in `~/.local/bin`. Follow the PATH advice
 printed by the installer, start a new shell and run `homezick version`.
