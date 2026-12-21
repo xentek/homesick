@@ -36,7 +36,14 @@ def check_history(revision, tag=None):
             break
         if commit == revision:
             if tag is not None and names != [tag]:
-                sys.exit(f"{tag} must be an annotated tag on {commit}")
+                # When the tag is being pushed, it may not be visible in refs/tags.
+                # Verify using git rev-parse instead.
+                try:
+                    tag_commit = git("rev-parse", f"{tag}^{{commit}}")
+                except subprocess.CalledProcessError:
+                    tag_commit = ""
+                if tag_commit != revision or len(names) != 1:
+                    sys.exit(f"{tag} must be an annotated tag on {commit}")
             break
         # Non-release commits (chore, docs, fix without version bump) are exempt.
         msg = git("log", "-1", "--format=%s", commit).strip()
