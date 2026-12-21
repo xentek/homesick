@@ -8,13 +8,14 @@ const link = @import("link.zig");
 const migrate = @import("migrate.zig");
 const remove = @import("remove.zig");
 const update = @import("update.zig");
+const doctor = @import("doctor.zig");
 const help = @import("help.zig");
 const options = @import("options.zig");
 
 const Result = struct {
     status: u8 = 0,
     message: []const u8 = "",
-    action: enum { print, add, new, list, open, link, unlink, remove, update, migrate } = .print,
+    action: enum { print, add, new, list, open, link, unlink, remove, update, migrate, doctor } = .print,
 };
 
 fn versionMessage(comptime tag: []const u8) []const u8 {
@@ -38,7 +39,7 @@ fn dispatchParsed(parsed: options.Parsed) Result {
         return .{ .status = 2, .message = "--subdir is only supported by new.\n" };
     if (opts.conflict_option and topic.command != .link)
         return .{ .status = 2, .message = "--force, --skip and --no-skip are only supported by link.\n" };
-    if (opts.dry_run and (topic.command == .version or topic.command == .help or topic.command == .list)) return invalid;
+    if (opts.dry_run and (topic.command == .version or topic.command == .help or topic.command == .list or topic.command == .doctor)) return invalid;
     return switch (topic.command) {
         .version => if (args.len == 1) .{ .message = versionMessage(version) } else invalid,
         .help => switch (args.len) {
@@ -57,6 +58,7 @@ fn dispatchParsed(parsed: options.Parsed) Result {
         .open => if (args.len == 2) .{ .action = .open } else invalid,
         .link => if (args.len == 2) .{ .action = .link } else invalid,
         .unlink => if (args.len == 2) .{ .action = .unlink } else invalid,
+        .doctor => if (args.len == 1) .{ .action = .doctor } else invalid,
         .migrate => if (args.len == 1) .{ .action = .migrate } else invalid,
         .remove => if (args.len == 2) .{ .action = .remove } else invalid,
         .update => if (args.len == 2) .{ .action = .update } else invalid,
@@ -72,6 +74,10 @@ pub fn main(init: std.process.Init) !u8 {
     var result = dispatchParsed(parsed);
     switch (result.action) {
         .print => {},
+        .doctor => return doctor.run(init) catch {
+            try std.Io.File.stderr().writeStreamingAll(init.io, "Could not complete doctor diagnostics.\n");
+            return 1;
+        },
         .new => scaffold.run(init, args[1], if (args.len == 3) args[2] else null, opts) catch |err| {
             result = .{ .status = 1, .message = scaffold.diagnostic(err) };
         },
@@ -112,6 +118,7 @@ pub fn main(init: std.process.Init) !u8 {
 
 // LCOV_EXCL_START
 test {
+    _ = doctor;
     _ = migrate;
     _ = remove;
     _ = update;
@@ -130,7 +137,7 @@ test "overview lists each primary command once and labels aliases" {
     inline for (@typeInfo(help.Command).@"enum".field_names) |name| {
         try std.testing.expectEqual(1, std.mem.count(u8, result.message, "\n  " ++ name ++ " "));
     }
-    try std.testing.expectEqual(11, std.mem.count(u8, result.message, "\n  "));
+    try std.testing.expectEqual(12, std.mem.count(u8, result.message, "\n  "));
     try std.testing.expectEqual(0, std.mem.count(u8, result.message, "[planned]"));
     try std.testing.expectEqual(1, std.mem.count(u8, result.message, "(alias clone)"));
     try std.testing.expectEqual(1, std.mem.count(u8, result.message, "(alias pull)"));

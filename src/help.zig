@@ -1,6 +1,6 @@
 const std = @import("std");
 
-pub const Command = enum { add, new, list, open, link, unlink, remove, update, migrate, version, help };
+pub const Command = enum { add, new, list, open, link, unlink, remove, update, migrate, doctor, version, help };
 
 const quiet = "-q, --quiet suppress routine messages, keeping requested output and warnings.";
 const preview = "-d, --dry-run preview without changes or remote access.";
@@ -33,7 +33,7 @@ const Entry = struct {
     fn detail(comptime self: Entry) []const u8 {
         const alias = if (self.aliases.len != 0) "Alias: " ++ self.aliasText() ++ "\n" else "";
         const flags = switch (self.command) {
-            .help, .version, .list => quiet,
+            .help, .version, .list, .doctor => quiet,
             .new => quiet ++ "\n" ++ preview ++ "\n--subdir creates a shared .config directory. Use --subdir=.local for another hidden directory.",
             .link => quiet ++ "\n" ++ preview ++ "\n" ++ conflicts,
             else => quiet ++ "\n" ++ preview,
@@ -175,6 +175,19 @@ const entries = [_]Entry{
         \\Review with git status in each castle. Nothing is staged or committed.
         ,
         .example = "migrate --dry-run",
+    },
+    .{
+        .command = .doctor,
+        .summary = "Diagnose installation, dependencies and castle layout",
+        .description =
+        \\Inspect the running executable, PATH, HOME, castle stores, Git,
+        \\shell, installer prerequisites and optional Ruby compatibility.
+        \\All checks are read-only and offline. Diagnostic output remains
+        \\visible with --quiet. Exit 0 when no actionable problems are found,
+        \\1 for problems, or 2 for invalid usage. Optional warnings do not
+        \\change the exit status. No repair or remote checks are performed.
+        ,
+        .example = "doctor",
     },
     .{
         .command = .version,

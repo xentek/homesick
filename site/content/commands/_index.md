@@ -17,6 +17,7 @@ Use `homezick help <command>` for syntax, flags and examples.
 | `update` | Fast-forward a clean castle from its remote. |
 | `remove` | Remove a verified local checkout and its links after confirmation. |
 | `migrate` | Move legacy castles and rename their manifests. |
+| `doctor` | Diagnose installation, prerequisites and castle layout. |
 | `version` | Print the installed version. |
 | `help` | List commands or explain one. |
 

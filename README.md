@@ -504,6 +504,33 @@ location will work again after the move. If a link is missing, inspect
 matching symlink to its vacant name. Never overwrite an existing entry.
 Run `homezick migrate --dry-run` again and verify the remaining changes.
 
+## Diagnose your installation
+
+Run `homezick doctor` when setting up a machine or troubleshooting an
+existing installation. It reports the installed version and executable,
+PATH resolution, HOME, both castle stores, shared directory layout,
+Git capability, SHELL, installer tools, and optional Ruby Homesick
+compatibility. You can also invoke the executable by its full path
+if `homezick` is missing from PATH.
+
+```sh
+homezick doctor
+homezick help doctor
+```
+
+The checks are local and read-only. Doctor runs bounded diagnostic commands
+for Git, Cosign and the active RubyGems executable when available on PATH.
+It leaves castle contents, Git state and links alone. It does not fetch
+remote refs or determine whether a checkout can safely update or be removed.
+Optional installer tools and Ruby compatibility produce informational
+messages or warnings. Missing Git, an invalid shell, conflicting castles,
+unsafe layouts or a shadowed Homezick executable are actionable problems.
+Missing castle stores on a fresh machine are normal.
+
+The report goes to stdout, including in quiet mode. Exit status 0 means
+no actionable problem was detected, 1 means there is a problem or an
+incomplete check, and 2 means invalid usage. Warnings alone exit 0.
+
 ## Get help
 
 Run `homezick help` to see the command list. Give a command
