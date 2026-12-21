@@ -1,5 +1,5 @@
 """Offline, piped installer tests. PATH contains only fixtures and selected utilities."""
-import fcntl
+import faulthandler
 import hashlib
 import io
 import json
@@ -10,7 +10,8 @@ import shutil
 import subprocess
 import tarfile
 import tempfile
-import termios
+import signal
+import sys
 import unittest
 
 SCRIPT = (Path(__file__).resolve().parents[1] / "installer.sh").read_bytes()
@@ -80,26 +81,36 @@ esac
         env = dict(PATH=f"{self.tools}:{self.local}", HOME=str(self.home),
                    OS="Linux", ARCH="x86_64", RATE="", BROKEN="")
         env.update(overrides)
-        master, slave = pty.openpty()
-        try:
-            def session():
-                os.setsid()
-                if answers is not None:
-                    fcntl.ioctl(slave, termios.TIOCSCTTY, 0)
-
-            with subprocess.Popen(["/bin/sh"], cwd=self.root, env=env, stdin=subprocess.PIPE,
-                                  stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                                  pass_fds=(slave,), preexec_fn=session) as proc:
+        command = ["/bin/sh"]
+        fds = ()
+        if answers is not None:
+            master, slave = pty.openpty()
+            self.addCleanup(os.close, master)
+            self.addCleanup(os.close, slave)
+            fds = (slave,)
+            # Acquire the controlling terminal after exec. Running Python in a
+            # preexec_fn can deadlock between fork and exec on macOS.
+            command = [sys.executable, "-c", """
+import fcntl, os, sys, termios
+fd = int(sys.argv[1])
+fcntl.ioctl(fd, termios.TIOCSCTTY, 0)
+os.tcsetpgrp(fd, os.getpgrp())
+os.execv("/bin/sh", ["/bin/sh"])
+""", str(slave)]
+        with tempfile.TemporaryFile() as log:
+            with subprocess.Popen(command, cwd=self.root, env=env, stdin=subprocess.PIPE,
+                                  stdout=log, stderr=subprocess.STDOUT,
+                                  pass_fds=fds, start_new_session=True) as proc:
                 if answers is not None:
                     os.write(master, answers.encode())
                 try:
-                    output = proc.communicate(SCRIPT, timeout=10)[0].decode()
+                    proc.communicate(SCRIPT, timeout=10)
                 except subprocess.TimeoutExpired:
-                    proc.kill()
-                    self.fail(proc.communicate()[0])
-        finally:
-            os.close(master)
-            os.close(slave)
+                    os.killpg(proc.pid, signal.SIGKILL)
+                    log.seek(0)
+                    self.fail(f"Installer timed out. Output was {log.read()!r}")
+            log.seek(0)
+            output = log.read().decode()
         self.assertEqual(proc.returncode == 0, ok, output)
         self.assertFalse(list(self.local.glob(".homezick-install.*")))
         self.assertFalse((self.home / ".homezick").exists())
@@ -233,4 +244,5 @@ esac''')
 
 
 if __name__ == "__main__":
-    unittest.main()
+    faulthandler.dump_traceback_later(90, exit=True)
+    unittest.main(verbosity=2)
