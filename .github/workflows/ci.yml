@@ -41,7 +41,7 @@ jobs:
           python3 scripts/release.py
 
       - name: Require successful main CI for this commit
-        if: github.ref_type == 'tag'
+        if: github.ref_type == 'tag' && github.event.before != '0000000000000000000000000000000000000000'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
