@@ -87,8 +87,14 @@ download() {
             [.assets[] | select(.name == $name)] |
             length == 1 and .[0].browser_download_url == ($base + "/" + $name);
         (.assets | type == "array") and exact($archive) and exact("SHA256SUMS")
+        and exact("SHA256SUMS.sigstore.json")
     ' "$work/release" >/dev/null || fail "Missing, duplicate or inconsistent release assets for $archive."
     fetch "$base/SHA256SUMS" "$work/sums"
+    fetch "$base/SHA256SUMS.sigstore.json" "$work/bundle"
+    cosign verify-blob "$work/sums" --bundle "$work/bundle" \
+        --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+        --certificate-identity "https://github.com/xentek/homezick/.github/workflows/ci.yml@refs/tags/$tag" \
+        </dev/null || fail "Signature verification failed for $tag."
     fetch "$base/$archive" "$work/archive"
     expected=$(awk -v name="$archive" '
         $2 == name || $2 == "*" name {
@@ -179,6 +185,7 @@ main() {
     for tool in uname id stat mkdir mktemp curl jq awk grep gzip tar chmod ln mv rm readlink; do
         command -v "$tool" >/dev/null || fail "Install $tool and retry."
     done
+    command -v cosign >/dev/null || fail 'Install Cosign 3 from a trusted package manager (https://docs.sigstore.dev/cosign/system_config/installation/) and retry.'
     if command -v sha256sum >/dev/null; then sha=sha256sum
     elif command -v shasum >/dev/null; then sha=shasum
     else fail 'Install sha256sum or shasum.'; fi

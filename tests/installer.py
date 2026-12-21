@@ -60,6 +60,19 @@ case "$3" in
   *) exit 9 ;;
 esac
 ''')
+        self.tool("cosign", """[ "$1" = verify-blob ]
+[ "$3" = --bundle ]
+[ "$5" = --certificate-oidc-issuer ]
+[ "$6" = https://token.actions.githubusercontent.com ]
+[ "$7" = --certificate-identity ]
+[ "$8" = https://github.com/xentek/homezick/.github/workflows/ci.yml@refs/tags/v1.2.3 ]
+# Model verifier success/failure, binding the fixture bytes and identity.
+[ "$(jq -r .identity "$4")" = "$8" ]
+[ "$(jq -r .issuer "$4")" = "$6" ]
+cmp "$2" signed-manifest
+[ "$(jq -r .valid "$4")" = true ]
+""")
+        (self.tools / "cmp").symlink_to(shutil.which("cmp"))
         self.fixture()
 
     def fixture(self, target="linux-x86_64", binary=BINARY, kind=tarfile.REGTYPE):
@@ -73,9 +86,14 @@ esac
         self.sums = self.root / "SHA256SUMS"
         checksum = hashlib.sha256(self.archive.read_bytes()).hexdigest()
         self.sums.write_text(f"{checksum}  {self.archive.name}\n")
+        self.bundle = self.root / "SHA256SUMS.sigstore.json"
+        self.bundle.write_text(json.dumps(dict(
+            identity="https://github.com/xentek/homezick/.github/workflows/ci.yml@refs/tags/v1.2.3",
+            issuer="https://token.actions.githubusercontent.com", valid=True)))
+        (self.root / "signed-manifest").write_bytes(self.sums.read_bytes())
         self.release = self.root / "release"
         self.data = dict(tag_name="v1.2.3", draft=False, prerelease=False, assets=[
-            dict(name=p.name, browser_download_url=BASE + p.name) for p in (self.archive, self.sums)])
+            dict(name=p.name, browser_download_url=BASE + p.name) for p in (self.archive, self.sums, self.bundle)])
         self.release.write_text(json.dumps(self.data))
 
     def install(self, answers=None, ok=True, **overrides):
@@ -164,6 +182,29 @@ os.execv("/bin/sh", ["sh", "-c", "cat installer.sh | /bin/sh"])
         self.install(ok=False)
         self.fixture(binary=BINARY.replace(b"v1.2.3", b"v2.0.0"))
         self.install(ok=False)
+        self.assertFalse(self.dest.exists())
+
+    def test_signature_failures(self):
+        self.data["assets"].pop()
+        self.release.write_text(json.dumps(self.data))
+        self.install(ok=False)
+        self.fixture()
+        self.bundle.unlink()
+        self.install(ok=False)
+        for field, value in (("identity", "https://github.com/other/repo"),
+                             ("identity", "https://github.com/xentek/homezick/.github/workflows/ci.yml@refs/tags/v1.2.2"),
+                             ("issuer", "https://other.example"), ("valid", False)):
+            self.fixture()
+            bundle = json.loads(self.bundle.read_text())
+            bundle[field] = value
+            self.bundle.write_text(json.dumps(bundle))
+            self.assertIn("Signature verification failed", self.install(ok=False))
+        self.fixture()
+        self.sums.write_text(self.sums.read_text() + "\n")
+        self.assertIn("Signature verification failed", self.install(ok=False))
+        self.fixture()
+        self.archive.write_bytes(b"damaged archive")
+        self.assertIn("Checksum mismatch", self.install(ok=False))
         self.assertFalse(self.dest.exists())
 
     def test_reinstall_and_rollback(self):

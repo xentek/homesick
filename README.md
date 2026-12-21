@@ -14,8 +14,8 @@ and safely removing castles. Linking and unlinking work without Git.
 
 ### Install the latest stable release
 
-Run this in a terminal on Linux or macOS with `curl`, `jq`, `tar`, `gzip`
-and either `sha256sum` or `shasum`. No checkout, sudo, Ruby or Zig is needed.
+Run this in a terminal on Linux or macOS with `curl`, `jq`, `tar`, `gzip`,
+`cosign` (3.x) and either `sha256sum` or `shasum`. No checkout, sudo, Ruby or Zig is needed.
 You can [review the installer](https://github.com/xentek/homezick/blob/main/installer.sh)
 first, or save it and run `sh installer.sh`.
 
@@ -39,10 +39,23 @@ keep both commands, PATH order decides which `homesick` runs. To remove
 the gem later, select the intended Ruby environment, run
 `gem uninstall homesick` and, if you use rbenv, run `rbenv rehash`.
 
-The installer checks the archive against the same release's `SHA256SUMS`
-and checks the executable's version before and after installation. This
-detects corruption. Anyone able to replace both the archive and its
-checksum could bypass that check. [Signature verification is planned](https://github.com/xentek/homezick/issues/40).
+Install Cosign using a trusted package manager for your platform, such as
+Homebrew (`brew install cosign`) on macOS or Linux. Other Linux installation
+methods are documented in the [Cosign installation guide](https://docs.sigstore.dev/cosign/system_config/installation/).
+Use the package manager's authenticated distribution or independently verify
+the upstream Cosign release before trusting it.
+
+Starting with v0.17.0, releases contain a Sigstore bundle for
+`SHA256SUMS`. The installer verifies the certificate issuer, exact
+Homezick CI workflow and release tag before trusting any archive checksum.
+It fails if Cosign, the signature or verification is unavailable.
+For v0.16.1 and earlier, use the manual archive instructions with the
+historical checksum-only verification. The current installer requires
+a valid signature for every installation.
+
+Release signing authenticates the checksum manifest and thereby the
+archive. The initial installer script is still code downloaded over HTTPS.
+Review it before executing it, using a copy from a trusted revision.
 
 ## How castles work
 
@@ -102,7 +115,7 @@ Releases through [v0.6.0](https://github.com/xentek/homezick/releases/tag/v0.6.0
 use the old archive prefix and executable name `homesick`. If you only see
 those archives, build from source for the renamed command.
 
-Download `SHA256SUMS` and the matching archive into an empty directory.
+Download `SHA256SUMS`, `SHA256SUMS.sigstore.json` and the matching archive into an empty directory.
 In the table, `<tag>` includes the leading `v` and any version suffix.
 
 | System | `uname -m` | Archive |
@@ -112,7 +125,19 @@ In the table, `<tag>` includes the leading `v` and any version suffix.
 | macOS Intel | `x86_64` | `homezick-<tag>-macos-x86_64.tar.gz` |
 | macOS Apple silicon | `arm64` | `homezick-<tag>-macos-arm64.tar.gz` |
 
-Verify the checksum before extracting. The commands below expect one
+For v0.17.0 and newer, authenticate the manifest first. Set the exact
+release tag you downloaded (including any suffix).
+
+```sh
+tag=v0.17.0
+cosign verify-blob SHA256SUMS --bundle SHA256SUMS.sigstore.json \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+  --certificate-identity "https://github.com/xentek/homezick/.github/workflows/ci.yml@refs/tags/$tag"
+```
+
+Proceed only after successful verification. Older releases lack a signature
+bundle, and their checksums provide integrity checks without publisher
+authentication. Verify the checksum before extracting. The commands below expect one
 archive in the directory. On macOS, use `shasum -a 256 -c`
 in place of `sha256sum -c`.
 

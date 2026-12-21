@@ -56,8 +56,12 @@ later release if an earlier tag is missing or duplicated. For a missed tag,
 verify the commit and its successful main run, tag that SHA, then retry
 the blocked run.
 
-The tag run rebuilds the exact revision, tests every archive and publishes
-with generated notes. It downloads the assets again, verifies checksums and
+The tag run rebuilds the exact revision and tests every archive. Starting
+with v0.17.0, a dedicated job signs SHA256SUMS with Cosign keyless signing
+and GitHub Actions OIDC. The publisher verifies the bundle against the
+exact tag and CI workflow identity before uploading the bundle with the
+archives and generated notes. Only the signing job has signing OIDC
+permissions. The Pages deployment job uses OIDC for deployment. It downloads the assets again, verifies checksums and
 checks Latest. Confirm the [release page](https://github.com/xentek/homezick/releases)
 and follow the README install steps on a clean system.
 
