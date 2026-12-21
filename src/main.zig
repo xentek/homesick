@@ -45,6 +45,8 @@ fn dispatchParsed(parsed: options.Parsed) Result {
             1 => .{ .message = help.overview },
             2 => if (help.lookup(args[1])) |item|
                 .{ .message = item.detail }
+            else if (help.guidance(args[1])) |message|
+                .{ .message = message }
             else
                 .{ .status = 2, .message = "Unknown help topic. Run 'homezick help' to list commands.\n" },
             else => invalid,
@@ -160,8 +162,25 @@ test "aliases share help, usage errors and dispatch with primary commands" {
     }
 }
 
+test "unsupported Ruby commands only print their own guidance" {
+    const names = [_][]const u8{ "push", "commit", "track", "diff", "status" };
+    const examples = [_][]const u8{ "git push", "git commit", "git add -- home/.vimrc", "git diff", "git status" };
+    for (names, examples) |name, example| {
+        const result = dispatch(&.{name});
+        try std.testing.expectEqual(2, result.status);
+        try std.testing.expect(result.action == .print);
+        const first = std.mem.indexOf(u8, result.message, "homezick open <castle>").?;
+        try std.testing.expect(first < std.mem.indexOf(u8, result.message, example).?);
+        try expectSameResult(result, dispatch(&.{ "-q", name, "missing", "-m", "ignored", "more" }));
+        const topic = dispatch(&.{ "help", name });
+        try std.testing.expectEqual(0, topic.status);
+        try std.testing.expectEqualStrings(result.message, topic.message);
+        try std.testing.expect(dispatch(&.{ "list", name }).action == .list);
+    }
+}
+
 test "help rejects unknown topics and excess arguments" {
-    const unknown = dispatch(&.{ "help", "push" });
+    const unknown = dispatch(&.{ "help", "unknown" });
     try std.testing.expectEqual(2, unknown.status);
     try std.testing.expect(std.mem.indexOf(u8, unknown.message, "homezick help") != null);
     const extra = dispatch(&.{ "help", "add", "extra" });

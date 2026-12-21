@@ -198,6 +198,24 @@ const entries = [_]Entry{
     },
 };
 
+pub fn guidance(name: []const u8) ?[]const u8 {
+    const examples = .{
+        .{ "push", "If an upstream is configured, run 'git push'." },
+        .{ "commit", "Review staged changes with 'git diff --cached', then run 'git commit' when ready." },
+        .{ "track", "Ruby Homesick moved the file and linked it back. 'git add' alone cannot move it.\n" ++
+            "Back up the file, then move it under home/ (for example, ~/.vimrc to home/.vimrc).\n" ++
+            "Review the file before staging it with 'git add -- home/.vimrc'.\nThen run 'homezick link <castle>'." },
+        .{ "diff", "Run 'git diff' to review unstaged changes." },
+        .{ "status", "Run 'git status' to inspect the working tree." },
+    };
+    inline for (examples) |example| {
+        if (std.mem.eql(u8, name, example[0]))
+            return "'" ++ example[0] ++ "' is intentionally unsupported. Homezick leaves repository work to you.\n" ++
+                "First run 'homezick open <castle>'.\n" ++ example[1] ++ "\n";
+    }
+    return null;
+}
+
 pub const overview = blk: {
     @setEvalBranchQuota(20000);
     var text: []const u8 = "Usage: homezick <command>\n\n";
@@ -207,7 +225,9 @@ pub const overview = blk: {
     }
     break :blk text ++ "\n" ++ placement ++ "\n" ++ quiet ++ "\n" ++
         "Add, new, open, link, unlink, remove, update and migrate: " ++ preview ++ "\nLink only: " ++ conflicts ++
-        "\n-v and --version are deprecated. Use 'homezick version'.\nRun 'homezick help <command>' for details.\n";
+        "\n-v and --version are deprecated. Use 'homezick version'.\n" ++
+        "Homezick intentionally leaves push, commit, track, diff and status unsupported.\n" ++
+        "Run 'homezick help <command>' for details.\n";
 };
 
 const Topic = struct {
