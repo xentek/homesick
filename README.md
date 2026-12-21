@@ -619,7 +619,7 @@ and `--skip-quiet` flags with status 2.
 
 Read the [Homezick website](https://xentek.github.io/homezick/) for the
 installation and command guides, or [Contributing](CONTRIBUTING.md) for
-developer setup, tests, coverage and release procedures.
+developer setup, Taskfile commands, tests, coverage and release procedures.
 
 ## License
 

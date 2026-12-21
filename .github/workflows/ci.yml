@@ -78,6 +78,16 @@ jobs:
       - name: Run unit and CLI smoke tests
         run: zig build test -Dtag="${{ steps.version.outputs.tag }}" --summary all
 
+      - name: Check local development tasks
+        run: |
+          task_version=3.55.0
+          task_archive="$RUNNER_TEMP/task.tar.gz"
+          curl -qfsSL "https://github.com/go-task/task/releases/download/v$task_version/task_linux_amd64.tar.gz" -o "$task_archive"
+          echo "82ed42072d958476ee5da1619366bcc6bff06cc567eb1403e83be3b03a21dd03  $task_archive" | sha256sum --check
+          mkdir "$RUNNER_TEMP/task-bin"
+          tar -xzf "$task_archive" -C "$RUNNER_TEMP/task-bin" task
+          PATH="$RUNNER_TEMP/task-bin:$PATH" python3 -B tests/taskfile.py
+
       - name: Measure application line coverage
         run: zig build test -Dtag="${{ steps.version.outputs.tag }}" -Dcoverage=true --summary all
 
