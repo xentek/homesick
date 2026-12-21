@@ -1,0 +1,177 @@
+version: '3'
+
+vars:
+  TAG: '{{.TAG | default "v0.0.0"}}'
+  DIST_DIR: '{{.DIST_DIR | default "zig-out/dist"}}'
+  PACKAGE_TARGETS: '{{.PACKAGE_TARGETS | default "auto"}}'
+
+tasks:
+  build:
+    desc: Build a debug executable after cleaning
+    deps: [clean]
+    preconditions:
+      - sh: command -v zig
+        msg: zig not installed.
+    cmds:
+      - zig build -Doptimize=Debug -Dtag={{.TAG | shellQuote}}
+
+  test:
+    desc: Run unit, CLI, release policy and installer tests
+    deps: [test-tools]
+    preconditions:
+      - sh: command -v task
+        msg: task not installed.
+      - sh: command -v jq
+        msg: jq not installed.
+      - sh: command -v id
+        msg: id not installed.
+      - sh: command -v stat
+        msg: stat not installed.
+      - sh: command -v awk
+        msg: awk not installed.
+      - sh: command -v tar
+        msg: tar not installed.
+      - sh: command -v gzip
+        msg: gzip not installed.
+      - sh: command -v sha256sum || command -v shasum
+        msg: sha256sum or shasum not installed.
+    cmds:
+      - zig build test -Dtag={{.TAG | shellQuote}} --summary all
+      - python3 -B tests/release.py
+      - python3 -B tests/installer.py
+      - python3 -B tests/taskfile.py
+
+  test-tools:
+    internal: true
+    preconditions:
+      - sh: command -v zig
+        msg: zig not installed.
+      - sh: command -v python3
+        msg: python3 not installed.
+      - sh: command -v git
+        msg: git not installed.
+      - sh: command -v sh
+        msg: sh not installed.
+      - sh: command -v mktemp
+        msg: mktemp not installed.
+      - sh: command -v rm
+        msg: rm not installed.
+      - sh: command -v mkdir
+        msg: mkdir not installed.
+      - sh: command -v cmp
+        msg: cmp not installed.
+      - sh: command -v cp
+        msg: cp not installed.
+      - sh: command -v grep
+        msg: grep not installed.
+      - sh: command -v ls
+        msg: ls not installed.
+      - sh: command -v chmod
+        msg: chmod not installed.
+      - sh: command -v ln
+        msg: ln not installed.
+      - sh: command -v readlink
+        msg: readlink not installed.
+      - sh: command -v cat
+        msg: cat not installed.
+      - sh: command -v find
+        msg: find not installed.
+      - sh: command -v mv
+        msg: mv not installed.
+      - sh: command -v wc
+        msg: wc not installed.
+      - sh: command -v touch
+        msg: touch not installed.
+      - sh: command -v dirname
+        msg: dirname not installed.
+      - sh: command -v rmdir
+        msg: rmdir not installed.
+    cmds:
+      - ':'
+
+  coverage:
+    desc: Measure line coverage with kcov on Linux
+    deps: [test-tools]
+    preconditions:
+      - sh: command -v kcov
+        msg: kcov not installed.
+      - sh: command -v uname
+        msg: uname not installed.
+      - sh: 'test "$(uname -s)" = Linux'
+        msg: Coverage requires Linux with kcov process tracing.
+    cmds:
+      - zig build test -Dcoverage=true -Dtag={{.TAG | shellQuote}} --summary all
+
+  release:
+    desc: Build an optimized executable after cleaning
+    deps: [clean]
+    preconditions:
+      - sh: command -v zig
+        msg: zig not installed.
+    cmds:
+      - zig build -Doptimize=ReleaseFast -Dtag={{.TAG | shellQuote}}
+
+  package:
+    desc: Package unsigned archives and checksums for local testing
+    preconditions:
+      - sh: command -v bash
+        msg: bash not installed.
+      - sh: command -v zig
+        msg: zig not installed.
+      - sh: command -v uname
+        msg: uname not installed.
+      - sh: command -v dirname
+        msg: dirname not installed.
+      - sh: command -v mkdir
+        msg: mkdir not installed.
+      - sh: command -v mktemp
+        msg: mktemp not installed.
+      - sh: command -v rm
+        msg: rm not installed.
+      - sh: command -v mv
+        msg: mv not installed.
+      - sh: command -v tar
+        msg: tar not installed.
+      - sh: command -v gzip
+        msg: gzip not installed.
+      - sh: command -v sha256sum || command -v shasum
+        msg: sha256sum or shasum not installed.
+    cmds:
+      - bash scripts/package.sh {{.TAG | shellQuote}} {{.DIST_DIR | shellQuote}} {{.PACKAGE_TARGETS | shellQuote}}
+
+  clean:
+    desc: Remove the installed Homezick executable from this checkout
+    preconditions:
+      - sh: command -v rm
+        msg: rm not installed.
+      - sh: test ! -L zig-out && test ! -L zig-out/bin
+        msg: Refusing to clean a symlinked build directory.
+    cmds:
+      - rm -f zig-out/bin/homezick
+
+  info:
+    desc: Print all resolved Taskfile variables
+    silent: true
+    cmds:
+      - printf 'TAG=%s\nDIST_DIR=%s\nPACKAGE_TARGETS=%s\n' {{.TAG | shellQuote}} {{.DIST_DIR | shellQuote}} {{.PACKAGE_TARGETS | shellQuote}}
+
+  init:
+    desc: Fetch application dependencies if a Zig package manifest exists
+    preconditions:
+      - sh: command -v zig
+        msg: zig not installed.
+    cmds:
+      - |
+        if test -f build.zig.zon; then
+          zig build --fetch
+        else
+          printf '%s\n' 'No external Zig application dependencies to fetch.'
+        fi
+
+  lint:
+    desc: Check Zig source formatting
+    preconditions:
+      - sh: command -v zig
+        msg: zig not installed.
+    cmds:
+      - zig fmt --check build.zig src

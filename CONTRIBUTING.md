@@ -75,8 +75,54 @@ a new PR and version.
 
 ## Run the checks locally
 
-Install Git, Python 3 and the Zig version in `.zigversion`. The test step runs Zig unit tests and CLI tests using disposable homes and local repositories. When upgrading Zig, update the Linux
-archive checksum in the CI workflow too.
+Install [Task](https://taskfile.dev/docs/installation) (3.55.0 is tested in
+CI), Git, Python 3 and the Zig version in `.zigversion`. When upgrading
+Zig, update the Linux archive checksum in the CI workflow too.
+
+The Taskfile uses standard POSIX shell utilities. The installer fixtures
+also require `jq`, `tar`, `gzip` and `sha256sum` or `shasum`. Local
+packaging uses Bash. Linux coverage requires kcov with process tracing
+permission. Hugo is needed only for site development. Install these
+developer tools separately using your package manager.
+
+Run these tasks from the checkout.
+
+| Task | Purpose |
+| --- | --- |
+| `task init` | Fetch application dependencies when a package manifest exists. Homezick currently has no external Zig packages. |
+| `task build` | Clean and build the Debug executable. |
+| `task test` | Run Zig unit tests, CLI smoke tests, release policy, installer and Taskfile tests. |
+| `task coverage` | Measure application line coverage on Linux with kcov. |
+| `task release` | Clean and build the ReleaseFast executable. |
+| `task package` | Build local unsigned archives and SHA-256 checksums. |
+| `task clean` | Remove `zig-out/bin/homezick`. Build caches and existing packages remain available. |
+| `task info` | Show all three resolved Taskfile variables as name=value. |
+| `task lint` | Check Zig formatting. |
+
+Build and release clean first, including when Zig is unavailable or the
+build fails. Task reports a missing external tool with a precondition
+message. Clean refuses symlinked output directories.
+
+`TAG` defaults to `v0.0.0`, `DIST_DIR` to `zig-out/dist`, and
+`PACKAGE_TARGETS` to `auto`. Set these through environment variables
+or override them on the Task command line. Use an unused destination for
+each packaging run. For example
+
+```sh
+task build TAG=v0.18.0-dev.1
+task package TAG=v0.18.0-dev.1 DIST_DIR=zig-out/dist-dev PACKAGE_TARGETS=native
+task info TAG=v0.18.0-dev.1
+```
+
+For local packaging, `auto` tries all four supported targets. If a build
+fails it prints the build failure and retries the native target in a
+separate staging area. Choose `all` to require all four targets, `native`
+for just the current machine, or a specific target (`linux-x86_64`,
+`linux-arm64`, `macos-x86_64`, or `macos-arm64`). CI uses strict
+four-target packaging. Local archives are for manual testing and do
+not have the attestations or signature bundles of published releases.
+
+The underlying commands remain available for debugging.
 
 ```sh
 bash tests/subjects.sh 'chore: update tooling' origin/main HEAD
@@ -90,11 +136,11 @@ python3 -B tests/installer.py
 Substitute the actual PR title and target branch. GitHub Actions runs these
 checks on PRs into any branch and repeats the build and tests on pushes to main.
 
-To rehearse packaging on Linux, use a fresh output directory. This builds
-all four archives and runs the one matching the current machine.
+To rehearse strict packaging, use a fresh output directory. This builds
+all four archives and tests the one matching the current machine.
 
 ```sh
-bash scripts/package.sh v0.0.0 zig-out/dist
+task package TAG=v0.0.0 DIST_DIR=zig-out/dist PACKAGE_TARGETS=all
 bash tests/archive.sh v0.0.0 zig-out/dist
 ```
 
@@ -119,7 +165,7 @@ Use Python 3 and kcov 43 with permission to trace child processes. On Ubuntu
 26.04 install them with `sudo apt-get install python3 kcov`, then run
 
 ```sh
-zig build test -Dcoverage=true --summary all
+task coverage
 ```
 
 This builds debug binaries with LLVM for kcov's line mapping. It combines
