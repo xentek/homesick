@@ -210,11 +210,27 @@ in your current shell and change directories there, use
 
 ## Create a castle
 
-Run `homezick new work` to initialize a Git repository at
-`~/.homezick/repos/work`. The castle starts with a short `README.md` and
-an empty `home/`. Put dotfiles there using paths relative to your home
-directory. Git does not track empty directories. Homezick adds no placeholder
-files, commits, remotes, links or rc files.
+Run `homezick new work` to create
+`~/.homezick/repos/work/home/.homezick-example` and initialize Git at the castle
+root. The placeholder contains one line.
+
+```text
+# replace this file with one or more dotfiles or directories.
+```
+
+Try linking the example before adding your own dotfiles.
+
+```sh
+homezick link work
+ls -l ~/.homezick-example
+cat ~/.homezick-example
+homezick unlink work
+```
+
+Unlinking removes the symlink and keeps the example in the castle.
+Replace it with one or more dotfiles or directories, then link again.
+For example, put your Vim configuration in `home/.vimrc`. The `new`
+command creates no README, commit, remote or links.
 
 ### Share a directory
 
@@ -227,11 +243,16 @@ mkdir ~/.homezick/repos/editor/home/.config/nvim
 homezick link editor
 ```
 
-Homezick creates `home/.config/` and records `.config` in the castle's
-`.homezick_subdir`. Linking makes `~/.config/nvim` a symlink while keeping
-`~/.config` a real directory and leaving its other children alone.
-Use `--subdir=.local` or another relative directory to share a different
-path. Add files inside the shared directory before committing it to Git.
+The placeholder goes in `home/.config/.homezick-example` instead of directly
+under `home/`. The castle's `.homezick_subdir` records `.config`. The `link` command
+creates symlinks for `~/.config/.homezick-example` and `~/.config/nvim`.
+It creates `~/.config` as a private directory if missing and keeps
+existing siblings in place.
+
+Use `--subdir=.local` to choose another hidden directory. Supply one
+directory name starting with a dot. Homezick creates the scaffold
+directories with owner-only access (`0700`) and the placeholder and
+manifest with mode `0600`. Existing directory permissions are unchanged.
 
 ### Choose an external location
 

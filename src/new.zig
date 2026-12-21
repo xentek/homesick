@@ -7,11 +7,7 @@ const Str = []const u8;
 
 fn validateShare(path: Str) !void {
     try mapping.validate(path);
-    var parts = std.mem.splitScalar(u8, path, '/');
-    while (parts.next()) |part| {
-        if (std.ascii.eqlIgnoreCase(part, ".git") or std.mem.indexOfScalar(u8, part, '\\') != null)
-            return error.InvalidPath;
-    }
+    if (path[0] != '.' or !castle.validName(path)) return error.InvalidPath;
 }
 
 fn parentPath(init: std.process.Init, parent: Str) !Str {
@@ -26,31 +22,32 @@ fn parentPath(init: std.process.Init, parent: Str) !Str {
     return Dir.path.resolveAlloc(arena, &.{ try std.process.currentPathAlloc(init.io, arena), parent });
 }
 
-fn populate(init: std.process.Init, stage: Dir, share: ?Str) !void {
+const example_name = ".homezick-example";
+const example_text = "# replace this file with one or more dotfiles or directories.\n";
+const private_file: Dir.CreateFileOptions = .{ .exclusive = true, .permissions = .fromMode(0o600) };
+
+fn populate(init: std.process.Init, repo: Dir, share: ?Str) !void {
     const io = init.io;
+    try repo.createDir(io, "home", .fromMode(0o700));
+    const home = try repo.openDir(io, "home", .{ .follow_symlinks = false });
+    defer home.close(io);
+    const target = if (share) |path| blk: {
+        try home.createDir(io, path, .fromMode(0o700));
+        const line = try std.mem.concat(init.arena.allocator(), u8, &.{ path, "\n" });
+        try repo.writeFile(io, .{ .sub_path = ".homezick_subdir", .data = line, .flags = private_file });
+        break :blk try home.openDir(io, path, .{ .follow_symlinks = false });
+    } else home;
+    defer if (share != null) target.close(io);
+    try target.writeFile(io, .{ .sub_path = example_name, .data = example_text, .flags = private_file });
+
     var git = std.process.spawn(io, .{
         .argv = &.{ "git", "init", "--quiet", "--template=", "." },
-        .cwd = .{ .dir = stage },
+        .cwd = .{ .dir = repo },
     }) catch return error.GitUnavailable;
     defer git.kill(io);
     if (!(try git.wait(io)).success()) return error.InitFailed;
-    const metadata = stage.openDir(io, ".git", .{ .follow_symlinks = false }) catch return error.InitFailed;
+    const metadata = repo.openDir(io, ".git", .{ .follow_symlinks = false }) catch return error.InitFailed;
     metadata.close(io);
-
-    try stage.createDir(io, "home", .fromMode(0o700));
-    if (share) |path| {
-        const home = try stage.openDir(io, "home", .{ .follow_symlinks = false });
-        defer home.close(io);
-        const shared = try mapping.openPath(io, home, path, true);
-        shared.close(io);
-        const line = try std.mem.concat(init.arena.allocator(), u8, &.{ path, "\n" });
-        try stage.writeFile(io, .{ .sub_path = ".homezick_subdir", .data = line });
-    }
-    try stage.writeFile(io, .{
-        .sub_path = "README.md",
-        .data = "# Dotfiles\n\nPut dotfiles under `home/`, using their paths relative to your home directory.\n" ++
-            "For example, put `~/.vimrc` in `home/.vimrc`. Git does not track empty directories.\n",
-    });
 }
 
 pub fn run(init: std.process.Init, name: Str, parent: ?Str, opts: Options) !void {
@@ -85,8 +82,10 @@ pub fn run(init: std.process.Init, name: Str, parent: ?Str, opts: Options) !void
         } else |err| if (err != error.FileNotFound) return err;
     }
     if (opts.dry_run) {
-        try Options.preview(io, arena, "Would initialize Git at {s} with README.md and home/", .{destination});
-        if (opts.subdir) |share| try Options.preview(io, arena, "Would create home/{s}/ and .homezick_subdir", .{share});
+        const marker = try Dir.path.join(arena, &.{ destination, "home", opts.subdir orelse "", example_name });
+        try Options.preview(io, arena, "Would write {s}", .{marker});
+        if (opts.subdir != null) try Options.preview(io, arena, "Would write {s}/.homezick_subdir", .{destination});
+        try Options.preview(io, arena, "Would initialize Git at {s}", .{destination});
         return;
     }
 
@@ -109,7 +108,7 @@ pub fn diagnostic(err: anyerror) Str {
         error.InvalidHome => "Set HOME to an absolute directory.\n",
         error.InvalidCastle => "Use a single castle name without separators or a leading dash.\n",
         error.InvalidParent => "Use a parent directory without .. or .git components.\n",
-        error.InvalidPath, error.ProtectedStore => "Use a safe relative directory under home/ for --subdir.\n",
+        error.InvalidPath, error.ProtectedStore => "Use one hidden directory name such as .config for --subdir.\n",
         error.Redirected => "Unset Git directory and index overrides before creating a castle.\n",
         error.LegacyStore => "Omit the parent directory to create a managed castle in ~/.homezick/repos.\n",
         error.PathAlreadyExists, error.AmbiguousCastle => "Castle destination already exists. Choose another name.\n",
@@ -124,6 +123,8 @@ test "shared directory must stay under home and outside metadata" {
     for ([_]Str{ "", ".", "../escape", "a//b", "/tmp", "a/.GIT", "a\\b", "x\ny" }) |path|
         try std.testing.expectError(error.InvalidPath, validateShare(path));
     try std.testing.expectError(error.ProtectedStore, validateShare(".homezick/repos"));
-    try validateShare(".config/app settings");
+    try std.testing.expectError(error.InvalidPath, validateShare("config"));
+    try std.testing.expectError(error.InvalidPath, validateShare(".config/app"));
+    try validateShare(".config");
 }
 // LCOV_EXCL_STOP

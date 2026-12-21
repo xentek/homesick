@@ -28,7 +28,7 @@ const Entry = struct {
         const alias = if (self.alias) |name| "Alias: " ++ name ++ "\n" else "";
         const flags = switch (self.command) {
             .help, .version, .list => quiet,
-            .new => quiet ++ "\n" ++ preview ++ "\n--subdir creates a shared .config directory. Use --subdir=PATH for another relative path.",
+            .new => quiet ++ "\n" ++ preview ++ "\n--subdir creates a shared .config directory. Use --subdir=.local for another hidden directory.",
             .link => quiet ++ "\n" ++ preview ++ "\n" ++ conflicts,
             else => quiet ++ "\n" ++ preview,
         };
@@ -59,12 +59,14 @@ const entries = [_]Entry{
         .alias = "generate",
         .summary = "Create a dotfiles repository",
         .description =
-        \\Initialize Git with a README.md and empty home/ under ~/.homezick/repos.
+        \\Write home/.homezick-example under ~/.homezick/repos/<castle>,
+        \\then initialize Git in the castle root.
         \\An optional path is the parent directory. Unlike Ruby generate's single
         \\PATH argument, the castle name always supplies the final component.
         \\Use add to clone an external repository into the managed store.
-        \\With --subdir, create the share and record it in .homezick_subdir.
-        \\Git ignores empty directories. No commit, remote or links are created.
+        \\With --subdir, write the placeholder inside home/.config/ instead.
+        \\The root .homezick_subdir records the share. Run homezick link to try
+        \\the example. Unlink before replacing it with your own dotfiles.
         ,
         .example = "new work --subdir",
     },
