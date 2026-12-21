@@ -178,12 +178,40 @@ The report lists totals and missed lines in the log and GitHub job summary.
 Coverage below 70% triggers a warning. Failed tests and missing, empty or
 unreadable coverage data fail CI.
 
-## Static analysis research
+## Static analysis and SBOM evidence
 
 The [Zig scanner evaluation](docs/security/static-analysis.md) records the
 comparison of Zwanzig, ZLint and Ephor, including reproducible fixture
-commands and native report samples. Production scanner integration and
-signed release evidence are tracked in #59.
+commands and native report samples. Production scanner integration, manual
+SBOM generation, and signed release evidence are tracked in #59.
+
+## Verify release security artifacts
+
+Each tagged release includes three security artifacts alongside the four
+target binaries:
+
+- `zwanzig-project.sarif` — Zwanzig 0.18.0 SARIF 2.1.0 scan of `src/` and
+  `build.zig` using the selected security rule set.
+- `sbom.json` — CycloneDX 1.7 SBOM covering the root application component
+  and the Zig toolchain (Homezick has no third-party dependencies).
+- `evidence-index.json` — Machine-readable index with tag, commit SHA,
+  scanner versions, rule selection, artifact digests, known limitations
+  and Cosign verification instructions.
+
+All artifacts are included in `SHA256SUMS` and signed with Cosign keyless
+signing. To verify after downloading a release:
+
+```sh
+sha256sum --check SHA256SUMS
+cosign verify-blob SHA256SUMS --bundle SHA256SUMS.sigstore.json \
+  --certificate-oidic-issuer https://token.actions.githubusercontent.com \
+  --certificate-identity "https://github.com/xentek/homezick/.github/workflows/ci.yml@refs/tags/<TAG>"
+```
+
+A signed scan report authenticates its contents and provenance; it does not
+guarantee an absence of vulnerabilities. See
+[evidence-index.json](https://github.com/xentek/homezick/releases/latest/download/evidence-index.json)
+for the full list of limitations for each release.
 
 ## Preview and publish the site
 
