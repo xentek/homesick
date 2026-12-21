@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="-173 -84 1152 1152" role="img" aria-labelledby="title" color="#111013">
+<title id="title">Homezick</title>
+<style>@media (prefers-color-scheme: dark){svg{color:#faf8f9}}</style>
+<g id="nib-and-file">
+<path id="config-file" fill="currentColor" fill-rule="evenodd" d="M4 726L557 654L835 874L244 984Z M175 790L553 736L601 773L221 831Z M263 869L388 849L434 888L310 909Z M431 842L633 811L681 848L477 881Z"/>
+<path id="castle-nib" fill="#ff0075" transform="translate(65 0) scale(.79)" d="M0 0H144V132H263V0H407V132H526V0H670V440L358 955V531A89 89 0 1 0 312 531V955L0 440Z"/>
+</g>
+</svg>

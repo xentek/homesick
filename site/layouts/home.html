@@ -1,0 +1,28 @@
+{{ define "main" }}
+<section class="intro">
+  <div>
+    <p class="platforms">Linux &amp; macOS · x86_64 &amp; ARM64</p>
+    <h1>Bring your dotfiles <em>home.</em></h1>
+    {{ .Content }}
+    <a class="button" href="{{ "install/" | relURL }}">Install Homezick →</a>
+  </div>
+  <div class="terminal">
+    <div>~/ &nbsp; shell</div>
+    <pre><code><span># Clone your castle</span>
+<b>$</b> homezick add ./dotfiles work
+
+<span># Preview each link</span>
+<b>$</b> homezick link work --dry-run
+
+<span># Link the files into your home</span>
+<b>$</b> homezick link work</code></pre>
+  </div>
+</section>
+<section class="guides" aria-label="Guides">
+  {{ range slice "castles" "commands" }}
+    {{ with site.GetPage . }}
+      <a href="{{ .RelPermalink }}"><strong>{{ .Title }} →</strong>{{ .Description }}</a>
+    {{ end }}
+  {{ end }}
+</section>
+{{ end }}

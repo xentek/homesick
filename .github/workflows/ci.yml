@@ -149,3 +149,87 @@ jobs:
           gh release download "$TAG" --dir downloaded
           cmp SHA256SUMS downloaded/SHA256SUMS
           (cd downloaded && sha256sum --check SHA256SUMS)
+
+  site:
+    needs: [check, publish]
+    if: >-
+      !cancelled() && needs.check.result == 'success' &&
+      (github.ref_type != 'tag' || needs.publish.result == 'success')
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pages: read
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check the annotated tag and main ancestry
+        if: github.ref_type == 'tag'
+        run: |
+          test "$(git cat-file -t "$GITHUB_REF")" = tag
+          test "$(git rev-parse "$GITHUB_REF^{commit}")" = "$(git rev-parse HEAD)"
+          git merge-base --is-ancestor HEAD origin/main
+      - uses: actions/configure-pages@v6
+        id: pages
+        if: github.ref_type == 'tag'
+      - name: Build and check the Hugo project
+        env:
+          BASE_URL: ${{ steps.pages.outputs.base_url || 'https://xentek.github.io/homezick' }}
+        run: |
+          version=0.172.4
+          archive="$RUNNER_TEMP/hugo.tar.gz"
+          curl -qfsSL "https://github.com/gohugoio/hugo/releases/download/v$version/hugo_${version}_linux-amd64.tar.gz" -o "$archive"
+          echo "e7a5c3373338eea0dad89f13a612ea2885cf60b25d72f33ce772f4a6f9a82a14  $archive" | sha256sum --check
+          tar -xzf "$archive" -C "$RUNNER_TEMP" hugo
+          "$RUNNER_TEMP/hugo" --source site --minify --panicOnWarning --baseURL "${BASE_URL%/}/"
+          python3 -B tests/pages.py
+      - uses: actions/upload-pages-artifact@v5
+        if: github.ref_type == 'tag'
+        with:
+          path: site/public
+
+  deploy:
+    needs: site
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    concurrency:
+      group: github-pages
+      cancel-in-progress: false
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@v5
+        id: deployment
+
+  verify-pages:
+    needs: deploy
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Verify published navigation, assets and installer
+        run: |
+          for delay in 0 5 10 20 40; do
+            sleep "$delay"
+            if python3 -B tests/pages.py --live; then exit 0; fi
+          done
+          exit 1
+      - name: Smoke-test the verified installer against Latest in an empty home
+        run: |
+          home=$(mktemp -d)
+          env -i HOME="$home" PATH=/usr/bin:/bin setsid --wait sh installer.sh </dev/null
+          latest=$(curl -qfsSL https://api.github.com/repos/xentek/homezick/releases/latest | jq -er .tag_name)
+          test "$("$home/.local/bin/homezick" version)" = "homezick $latest"

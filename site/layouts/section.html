@@ -1,0 +1,9 @@
+{{ define "main" }}
+<article>
+  <h1>{{ .Title }}</h1>
+  {{ .Content }}
+  {{ range .RegularPages }}
+    <a href="{{ .RelPermalink }}">Read the {{ .LinkTitle }} guide →</a>
+  {{ end }}
+</article>
+{{ end }}

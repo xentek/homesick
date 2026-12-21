@@ -126,3 +126,54 @@ test helpers under `tests/`. Generated files and dependencies stay outside
 The report lists totals and missed lines in the log and GitHub job summary.
 Coverage below 70% triggers a warning. Failed tests and missing, empty or
 unreadable coverage data fail CI.
+
+## Preview and publish the site
+
+Use Hugo **0.172.4** from the repository root. No theme package or Node
+build is required. Start the local preview and open the project URL that
+Hugo prints, including the `/homezick/` prefix.
+
+```sh
+hugo server --source site --baseURL http://localhost:1313/homezick/
+```
+
+Run the same build and navigation checks as CI before opening a PR.
+
+```sh
+hugo --source site --minify --panicOnWarning
+python3 -B tests/pages.py
+```
+
+Edit Markdown in `site/content/`. Use `commands/link.md` and
+`site/layouts/commands/page.html` as the sample command and template.
+The adaptive SVGs in `site/static/images/` come from
+[#38](https://github.com/xentek/homezick/issues/38). The outlined Russo
+One lettering credits Jovanny Lemonad under the
+[SIL Open Font License 1.1](https://github.com/google/fonts/blob/main/ofl/russoone/OFL.txt).
+Hugo mounts the repository's `installer.sh` directly at the site root.
+Leave generated files in the ignored `site/public/` directory.
+
+### Deployment
+
+In **Settings → Pages**, use **GitHub Actions**. In **Settings → Environments
+→ github-pages**, select deployment branches and tags and allow the tag
+pattern `v*.*.*` only. The release checks enforce annotated SemVer tags
+on the first-parent history of main. The site job checks out that exact
+revision, verifies ancestry and builds with the configured Pages base URL.
+
+PRs and main pushes build and check the site without uploading or deploying.
+After a tag's release publishes successfully, Actions uploads the site
+artifact and serializes deployments to `https://xentek.github.io/homezick/`.
+Only the deployment job receives Pages write and OIDC permissions.
+A prerelease can publish documentation. The installer always selects
+GitHub's stable Latest release.
+
+If publication succeeded but Pages failed, open the tag's Actions run and
+choose **Re-run failed jobs**. Avoid rerunning the successful release job
+or moving a tag. Check that no newer site has shipped before retrying an
+older deployment. For stale content, wait for caches to refresh and rerun
+the verification job. From the tagged checkout, `python3 -B tests/pages.py
+--live` checks the public navigation, assets and exact installer bytes.
+CI then runs the verified script in an empty home and compares its binary
+version with Latest. Wait for that check before promoting the public
+installer URL.
