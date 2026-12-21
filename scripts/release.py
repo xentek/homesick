@@ -34,14 +34,18 @@ def check_history(revision, tag=None):
         if commit == revision and tag is None and not names:
             print(f"::notice::After CI passes, push an annotated version tag for {commit}")
             break
-        if len(names) != 1:
-            sys.exit(f"Expected one annotated SemVer tag on {commit}, found {names}")
-        if index == 0 and names != ["v0.0.0"]:
-            sys.exit("The first release must be v0.0.0")
         if commit == revision:
             if tag is not None and names != [tag]:
                 sys.exit(f"{tag} must be an annotated tag on {commit}")
             break
+        # Non-release commits (chore, docs, fix without version bump) are exempt.
+        msg = git("log", "-1", "--format=%s", commit).strip()
+        if not (msg.startswith("feat:") or msg.startswith("fix:")):
+            continue
+        if len(names) != 1:
+            sys.exit(f"Expected one annotated SemVer tag on {commit}, found {names}")
+        if index == 0 and names != ["v0.0.0"]:
+            sys.exit("The first release must be v0.0.0")
 
 
 def settings(tag):
