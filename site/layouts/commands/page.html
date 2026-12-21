@@ -1,0 +1,8 @@
+{{ define "main" }}
+<article>
+  <a href="{{ "commands/" | relURL }}">← Commands</a>
+  <h1>{{ .Title }}</h1>
+  <pre><code>{{ .Params.usage }}</code></pre>
+  {{ .Content }}
+</article>
+{{ end }}

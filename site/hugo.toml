@@ -1,0 +1,16 @@
+baseURL = "https://xentek.github.io/homezick/"
+title = "Homezick"
+locale = "en-US"
+disableKinds = ["taxonomy", "term", "RSS", "sitemap"]
+disableHugoGeneratorInject = true
+
+[markup.highlight]
+codeFences = false
+
+[[module.mounts]]
+source = "static"
+target = "static"
+
+[[module.mounts]]
+source = "../installer.sh"
+target = "static/installer.sh"

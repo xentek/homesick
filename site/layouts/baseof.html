@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ if not .IsHome }}{{ .Title }} · {{ end }}Homezick</title>
+  <meta name="description" content="{{ .Description }}">
+  <link rel="icon" href="{{ "images/icon.svg" | relURL }}">
+  <link rel="stylesheet" href="{{ "style.css" | relURL }}">
+</head>
+<body>
+  <header>
+    <a href="{{ .Site.Home.RelPermalink }}"><img width="177" height="30" alt="Homezick" src="{{ "images/homezick.svg" | relURL }}"></a>
+    <nav aria-label="Documentation">
+      {{ range slice "install" "castles" "commands" }}
+        {{ with site.GetPage . }}
+          <a href="{{ .RelPermalink }}"{{ if or (.Eq $) (.IsAncestor $) }} aria-current="true"{{ end }}>{{ .LinkTitle }}</a>
+        {{ end }}
+      {{ end }}
+    </nav>
+  </header>
+  <main>{{ block "main" . }}{{ end }}</main>
+  <footer>
+    <span>Homezick · MIT license</span>
+    <a href="https://github.com/xentek/homezick">GitHub ↗</a>
+    <a href="https://github.com/xentek/homezick/releases">Releases ↗</a>
+  </footer>
+</body>
+</html>

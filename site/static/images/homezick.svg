@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-30 -30 6140 1040" role="img" aria-labelledby="title desc" color="#111013">
+<title id="title">Homezick</title>
+<desc id="desc">A pink castle nib writing on a configuration file beside homezick in Russo One with a mirrored lowercase s for the z.</desc>
+<!-- Suggested path: assets/homezick-russo.svg | Russo One, Copyright 2011–2012 Jovanny Lemonad. SIL OFL 1.1 https://github.com/google/fonts/blob/main/ofl/russoone/OFL.txt -->
+<style>@media (prefers-color-scheme:dark){svg{color:#faf8f9}}</style>
+<g id="nib-and-file">
+<path id="config-file" fill="currentColor" fill-rule="evenodd" d="M4 726L557 654L835 874L244 984Z M175 790L553 736L601 773L221 831Z M263 869L388 849L434 888L310 909Z M431 842L633 811L681 848L477 881Z"/>
+<path id="castle-nib" fill="#ff0075" transform="translate(65 0) scale(.79)" d="M0 0H144V132H263V0H407V132H526V0H670V440L358 955V531A89 89 0 1 0 312 531V955L0 440Z"/>
+</g>
+<g id="wordmark" fill="currentColor" transform="translate(920 8) scale(1.065)">
+  <path id="h" d="m 225,280 q 97,-20 170,-20 h 45 q 68,0 109,41 41,41 41,109 V 800 H 415 V 430 q 0,-15 -10,-25 -10,-10 -25,-10 h -35 q -38,0 -70,4 -31,4 -50,6 V 800 H 50 V 100 h 175 z"/>
+  <path id="o" d="m 1220,650 q 0,75 -43,118 -42,42 -117,42 H 830 q -75,0 -118,-42 -42,-43 -42,-118 V 420 q 0,-75 42,-117 43,-43 118,-43 h 230 q 75,0 117,43 43,42 43,117 z m -175,-215 q 0,-40 -40,-40 H 885 q -40,0 -40,40 v 200 q 0,40 40,40 h 120 q 40,0 40,-40 z"/>
+  <path id="m" d="m 1665,260 q 81,0 125,60 46,-31 99,-45 54,-15 96,-15 h 10 q 68,0 109,41 41,41 41,109 v 390 h -175 V 440 q 0,-15 -10,-25 -10,-10 -25,-10 h -5 q -45,0 -115,20 v 375 h -175 V 440 q 0,-15 -10,-25 -10,-10 -25,-10 h -5 q -45,0 -115,20 v 375 h -175 V 270 h 155 l 10,50 q 47,-31 96,-45 50,-15 84,-15 z"/>
+  <path id="e" d="m 2440,385 q -40,0 -40,40 v 55 h 170 v -55 q 0,-40 -40,-40 z m 285,405 q -193,20 -350,20 -68,0 -109,-41 -41,-41 -41,-109 V 420 q 0,-75 42,-117 43,-43 118,-43 h 200 q 75,0 117,43 43,42 43,117 v 185 h -345 v 40 q 0,15 10,25 10,10 25,10 99,0 290,-15 z"/>
+  <path id="mirrored-s" fill="#ff0075" transform="translate(6150 0) scale(-1 1)" d="m 2815,660 q 203,15 320,15 15,0 25,-10 10,-10 10,-25 v -35 h -215 q -68,0 -109,-41 -41,-41 -41,-109 v -35 q 0,-68 41,-109 41,-41 109,-41 h 340 v 130 h -280 q -15,0 -25,10 -10,10 -10,25 0,15 10,25 10,10 25,10 h 180 q 68,0 109,41 41,41 41,109 v 40 q 0,68 -41,109 -41,41 -109,41 -177,0 -380,-20 z"/>
+  <path id="i" d="m 3635,290 v 510 h -175 V 425 h -75 V 290 Z m -175,-200 h 175 v 140 h -175 z"/>
+  <path id="c" d="m 4205,790 q -187,20 -330,20 -68,0 -109,-41 -41,-41 -41,-109 V 430 q 0,-75 42,-117 43,-43 118,-43 h 320 v 135 h -265 q -40,0 -40,40 v 195 q 0,15 10,25 10,10 25,10 90,0 270,-15 z"/>
+  <path id="k" d="m 4460,590 v 210 h -175 V 100 h 175 v 355 h 80 l 110,-185 h 185 l -150,255 150,275 h -185 l -115,-210 z"/>
+</g>
+</svg>
