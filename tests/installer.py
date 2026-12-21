@@ -10,7 +10,8 @@ import shutil
 import subprocess
 import tarfile
 import tempfile
-import signal
+import select
+import time
 import sys
 import unittest
 
@@ -81,40 +82,50 @@ esac
         env = dict(PATH=f"{self.tools}:{self.local}", HOME=str(self.home),
                    OS="Linux", ARCH="x86_64", RATE="", BROKEN="")
         env.update(overrides)
-        command = ["/bin/sh"]
-        fds = ()
-        if answers is not None:
-            master, slave = pty.openpty()
-            self.addCleanup(os.close, master)
-            self.addCleanup(os.close, slave)
-            fds = (slave,)
-            # Acquire the controlling terminal after exec. Running Python in a
-            # preexec_fn can deadlock between fork and exec on macOS.
-            command = [sys.executable, "-c", """
-import fcntl, os, sys, termios
-fd = int(sys.argv[1])
-fcntl.ioctl(fd, termios.TIOCSCTTY, 0)
-os.tcsetpgrp(fd, os.getpgrp())
-os.execv("/bin/sh", ["/bin/sh"])
-""", str(slave)]
-        with tempfile.TemporaryFile() as log:
-            with subprocess.Popen(command, cwd=self.root, env=env, stdin=subprocess.PIPE,
-                                  stdout=log, stderr=subprocess.STDOUT,
-                                  pass_fds=fds, start_new_session=True) as proc:
-                if answers is not None:
-                    os.write(master, answers.encode())
-                try:
-                    proc.communicate(SCRIPT, timeout=10)
-                except subprocess.TimeoutExpired:
-                    os.killpg(proc.pid, signal.SIGKILL)
-                    log.seek(0)
-                    self.fail(f"Installer timed out. Output was {log.read()!r}")
-            log.seek(0)
-            output = log.read().decode()
+        if answers is None:
+            proc = subprocess.run(["/bin/sh"], input=SCRIPT, env=env, cwd=self.root,
+                                  start_new_session=True, capture_output=True, timeout=15)
+            output = (proc.stdout + proc.stderr).decode()
+        else:
+            proc, output = self.terminal_install(env, answers)
         self.assertEqual(proc.returncode == 0, ok, output)
         self.assertFalse(list(self.local.glob(".homezick-install.*")))
         self.assertFalse((self.home / ".homezick").exists())
         return output
+
+    def terminal_install(self, env, answers):
+        # Give the shell a controlling terminal while its stdin carries the
+        # script. Wait for each prompt before sending the corresponding reply.
+        (self.root / "installer.sh").write_bytes(SCRIPT)
+        master, slave = pty.openpty()
+        command = [sys.executable, "-c", """
+import os, sys
+os.login_tty(int(sys.argv[1]))
+os.execv("/bin/sh", ["sh", "-c", "cat installer.sh | /bin/sh"])
+""", str(slave)]
+        proc = subprocess.Popen(command, cwd=self.root, env=env, pass_fds=(slave,))
+        replies = iter(answers.splitlines())
+        output = bytearray()
+        deadline = time.monotonic() + 15
+        try:
+            while True:
+                if time.monotonic() >= deadline:
+                    self.fail(f"Installer timed out. Output was {output!r}")
+                if select.select([master], [], [], 0.1)[0]:
+                    output.extend(os.read(master, 4096))
+                    if output.endswith(b"[y/N] "):
+                        answer = next(replies, None)
+                        self.assertIsNotNone(answer, output)
+                        os.write(master, answer.encode() + b"\n")
+                elif proc.poll() is not None:
+                    break
+        finally:
+            os.close(master)
+            os.close(slave)
+            if proc.poll() is None:
+                proc.kill()
+                proc.wait(timeout=3)
+        return proc, output.decode()
 
     def test_targets_and_noninteractive_install(self):
         for system, arch, target in (("Linux", "x86_64", "linux-x86_64"),
