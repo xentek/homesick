@@ -2,6 +2,7 @@ const std = @import("std");
 const Str = []const u8;
 
 pub const Options = struct {
+    subdir: ?Str = null,
     quiet: bool = false,
     dry_run: bool = false,
     force: bool = false,
@@ -37,6 +38,11 @@ pub fn parse(args: []const Str) Parsed {
             parsed.count += 1;
         } else if (std.mem.eql(u8, arg, "--")) {
             literal = true;
+        } else if (std.mem.eql(u8, arg, "--subdir") or std.mem.startsWith(u8, arg, "--subdir=")) {
+            if (opts.subdir != null) return .{ .problem = "Use --subdir only once.\n" };
+            const path = if (arg.len == "--subdir".len) ".config" else arg["--subdir=".len..];
+            if (path.len == 0) return .{ .problem = "Supply a relative directory after --subdir=.\n" };
+            opts.subdir = path;
         } else if (is(arg, "-q", "--quiet")) {
             opts.quiet = true;
         } else if (is(arg, "-d", "--dry-run")) {

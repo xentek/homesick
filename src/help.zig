@@ -1,6 +1,6 @@
 const std = @import("std");
 
-pub const Command = enum { add, list, open, link, unlink, update, version, help };
+pub const Command = enum { add, new, list, open, link, unlink, update, version, help };
 
 const quiet = "-q, --quiet suppress routine messages, keeping requested output and warnings.";
 const preview = "-d, --dry-run preview without changes or remote access.";
@@ -28,6 +28,7 @@ const Entry = struct {
         const alias = if (self.alias) |name| "Alias: " ++ name ++ "\n" else "";
         const flags = switch (self.command) {
             .help, .version, .list => quiet,
+            .new => quiet ++ "\n" ++ preview ++ "\n--subdir creates a shared .config directory. Use --subdir=.local for another hidden directory.",
             .link => quiet ++ "\n" ++ preview ++ "\n" ++ conflicts,
             else => quiet ++ "\n" ++ preview,
         };
@@ -51,6 +52,23 @@ const entries = [_]Entry{
         \\.homesickrc or link files. Run homezick link separately.
         ,
         .example = "add https://github.com/example/dotfiles.git work",
+    },
+    .{
+        .command = .new,
+        .args = " <castle> [path]",
+        .alias = "generate",
+        .summary = "Create a dotfiles repository",
+        .description =
+        \\Write home/.homezick-example under ~/.homezick/repos/<castle>,
+        \\then initialize Git in the castle root.
+        \\An optional path is the parent directory. Unlike Ruby generate's single
+        \\PATH argument, the castle name always supplies the final component.
+        \\Use add to clone an external repository into the managed store.
+        \\With --subdir, write the placeholder inside home/.config/ instead.
+        \\The root .homezick_subdir records the share. Run homezick link to try
+        \\the example. Unlink before replacing it with your own dotfiles.
+        ,
+        .example = "new work --subdir",
     },
     .{
         .command = .list,
@@ -156,7 +174,7 @@ pub const overview = blk: {
         text = text ++ std.fmt.comptimePrint("  {s:<25} {s}{s}\n", .{ entry.syntax(), entry.summary, alias });
     }
     break :blk text ++ "\n" ++ placement ++ "\n" ++ quiet ++ "\n" ++
-        "Add, open, link, unlink and update: " ++ preview ++ "\nLink only: " ++ conflicts ++
+        "Add, new, open, link, unlink and update: " ++ preview ++ "\nLink only: " ++ conflicts ++
         "\n-v and --version are deprecated. Use 'homezick version'.\nRun 'homezick help <command>' for details.\n";
 };
 

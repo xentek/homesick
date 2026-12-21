@@ -94,9 +94,9 @@ homezick help add
 homezick help update
 ```
 
-Homezick accepts `clone` for `add`, `pull` for `update`, `show_path` for
-`list` and `cd` for `open`. Each alias uses the same arguments and help
-page as its command.
+Homezick accepts `clone` for `add`, `generate` for `new`, `pull` for `update`,
+`show_path` for `list` and `cd` for `open`. Each alias uses the same arguments
+and help page as its command.
 For example, `homezick help clone` shows the `add` page.
 
 ## Runtime options
@@ -107,8 +107,8 @@ separately. Use `--` to end option parsing. Aliases take the same options.
 `-q` or `--quiet` hides routine messages. Help, version output, previews,
 prompts, errors and safety warnings remain visible.
 
-Use `-d` or `--dry-run` with `add`, `open`, `link`, `unlink` or `update` to print
-a plan without changing files, links or Git state. Previews never prompt.
+Use `-d` or `--dry-run` with `add`, `new`, `open`, `link`, `unlink` or `update`
+to print a plan without changing files, links or Git state. Previews never prompt.
 
 ```sh
 homezick -d add https://github.com/example/dotfiles.git work
@@ -207,6 +207,68 @@ castle hooks. A dry run prints the shell and directory without starting it.
 A child shell cannot change its parent's working directory. To stay
 in your current shell and change directories there, use
 `cd "$(homezick list work)"`.
+
+## Create a castle
+
+Run `homezick new work` to create
+`~/.homezick/repos/work/home/.homezick-example` and initialize Git at the castle
+root. The placeholder contains one line.
+
+```text
+# replace this file with one or more dotfiles or directories.
+```
+
+Try linking the example before adding your own dotfiles.
+
+```sh
+homezick link work
+ls -l ~/.homezick-example
+cat ~/.homezick-example
+homezick unlink work
+```
+
+Unlinking removes the symlink and keeps the example in the castle.
+Replace it with one or more dotfiles or directories, then link again.
+For example, put your Vim configuration in `home/.vimrc`. The `new`
+command creates no README, commit, remote or links.
+
+### Share a directory
+
+Use `--subdir` when creating a castle to share `.config`. The following
+example creates a new castle called `editor`.
+
+```sh
+homezick new editor --subdir
+mkdir ~/.homezick/repos/editor/home/.config/nvim
+homezick link editor
+```
+
+The placeholder goes in `home/.config/.homezick-example` instead of directly
+under `home/`. The castle's `.homezick_subdir` records `.config`. The `link` command
+creates symlinks for `~/.config/.homezick-example` and `~/.config/nvim`.
+It creates `~/.config` as a private directory if missing and keeps
+existing siblings in place.
+
+Use `--subdir=.local` to choose another hidden directory. Supply one
+directory name starting with a dot. Homezick creates the scaffold
+directories with owner-only access (`0700`) and the placeholder and
+manifest with mode `0600`. Existing directory permissions are unchanged.
+
+### Choose an external location
+
+```sh
+homezick new work ~/src
+```
+
+The optional path is the **parent** directory, so this creates
+`~/src/work`. The alias `homezick generate` also takes a castle name and
+optional parent. Ruby Homesick's `generate` takes a single path instead.
+Missing parent directories are created. Existing destinations, symlinked
+parents and `..` components are refused. Use `--dry-run` to preview first.
+
+External repositories are outside managed discovery. After committing
+your files with Git, run `homezick add ~/src/work work` to clone the
+committed contents into the managed store.
 
 ## Add a castle
 

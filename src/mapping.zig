@@ -10,7 +10,7 @@ pub const Plan = struct {
     paths: []const Path,
 };
 
-fn validate(path: Path) !void {
+pub fn validate(path: Path) !void {
     var parts = std.mem.splitScalar(u8, path, '/');
     var first = true;
     while (parts.next()) |part| {
