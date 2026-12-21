@@ -13,6 +13,40 @@ You can install `homezick` alongside Ruby Homesick. Existing castles in
 
 ## Install or upgrade
 
+### Install the latest stable release
+
+Run this in a terminal on Linux or macOS with `curl`, `jq`, `tar`, `gzip`
+and either `sha256sum` or `shasum`. No checkout, sudo, Ruby or Zig is needed.
+You can [review the installer](https://github.com/xentek/homezick/blob/main/installer.sh)
+first, or save it and run `sh installer.sh`.
+
+```sh
+curl -qfsSL --proto '=https' --proto-redir '=https' https://raw.githubusercontent.com/xentek/homezick/main/installer.sh | sh
+```
+
+The installer prefers `~/.local/bin/homezick` and can offer `~/bin` if
+it's already on PATH. It reports which commands your shell will find.
+Follow its PATH advice and restart your shell to clear cached commands.
+It leaves shell profiles and castle stores untouched.
+
+Prompts use `/dev/tty` and default to no. Without a terminal only a fresh
+install at a vacant destination can proceed. Replacing a recognized
+Homezick binary, adding a relative `~/.local/bin/homesick` symlink and
+removing the active Homesick gem are separate choices. Existing shims,
+unrelated files and symlinks stay in place.
+
+The shim runs Homezick, which supports only part of the Ruby CLI. If you
+keep both commands, PATH order decides which `homesick` runs. To remove
+the gem later, select the intended Ruby environment, run
+`gem uninstall homesick` and, if you use rbenv, run `rbenv rehash`.
+
+The installer checks the archive against the same release's `SHA256SUMS`
+and checks the executable's version before and after installation. This
+detects corruption. Anyone able to replace both the archive and its
+checksum could bypass that check. [Signature verification is planned](https://github.com/xentek/homezick/issues/40).
+
+### Install manually
+
 Choose the [latest stable release](https://github.com/xentek/homezick/releases/latest).
 You can also [build from source](#build-and-try-it).
 The [full releases page](https://github.com/xentek/homezick/releases) includes

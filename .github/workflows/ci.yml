@@ -107,6 +107,8 @@ jobs:
           path: dist
       - name: Test the unpacked executable on its native platform
         run: bash tests/archive.sh "${{ needs.check.outputs.tag }}" dist "${{ matrix.target }}"
+      - name: Test the piped installer with offline release fixtures
+        run: python3 -B tests/installer.py
 
   publish:
     if: github.event_name == 'push' && github.ref_type == 'tag'
