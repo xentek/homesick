@@ -110,6 +110,25 @@ to system APIs and check the result before reading the fields. These
 are reasonable review points but the evaluated warnings do not establish
 a defect. ZLint did not add a distinct security finding.
 
+#### ZLint as a general-purpose linter
+
+An additional run with `-W all` enabled every available rule. It returned
+exit 0 with 147 findings. The 114 additional warnings consist of 71 line
+lengths, 28 inferred public error sets, 14 allocator-first parameter
+conventions and one redundant `return try`. Explicit error sets can
+make a reusable library's public API easier to review and stabilize.
+Homezick is currently a standalone CLI whose internal modules often
+propagate system errors, so enforcing explicit error sets everywhere
+would add maintenance work. Allocator position and line length are
+style preferences that the existing formatting check does not enforce.
+
+ZLint also has promising correctness rules for dangling stack references,
+invalid imports, discarded errors and capacity-bearing values returned
+by copy. These checks did not add distinct findings on this revision
+with every rule enabled. The [opt-in report](samples/zlint-all.jsonl)
+captures that experiment. Keep ZLint available as a possible local
+developer tool if those conventions become a project priority.
+
 Ephor's 168 results break down into 117 line-length warnings, 30 complexity
 findings, 13 duplication/passthrough warnings grouped under orphans, and eight
 test-reachability notes. For example doctor.zig:27 is a 104-character
