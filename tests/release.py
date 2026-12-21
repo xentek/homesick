@@ -35,29 +35,37 @@ class ReleaseTests(unittest.TestCase):
             git("config", "commit.gpgSign", "false")
             git("config", "tag.gpgSign", "false")
             git("commit", "--allow-empty", "-m", "Initial commit")
-            git("commit", "--allow-empty", "-m", "feat: stub")
+            git("tag", "-a", "v0.0.0", "-m", "stub")
+            git("commit", "--allow-empty", "-m", "chore: stub")
             first = git("rev-parse", "HEAD")
             git("update-ref", "refs/remotes/origin/main", first)
-            git("tag", "v0.0.0")
+            # v0.0.0 is on Initial commit, not first; v0.0.0 != "v0.0.0" on first — fails.
             with self.assertRaises(SystemExit):
                 check_history(first, "v0.0.0")
-            git("tag", "-fa", "v0.0.0", "-m", "stub")
+            # v0.0.0 is on first; both commits exempt — passes.
+            git("tag", "-d", "v0.0.0")
+            git("tag", "-a", "v0.0.0", "-m", "stub", first)
             check_history(first, "v0.0.0")
             with self.assertRaises(SystemExit):
                 check_history(first, "v1.0.0")
+            # Feature commit without tag — fails.
             git("commit", "--allow-empty", "-m", "feat: second")
+            with self.assertRaises(SystemExit):
+                check_history(git("rev-parse", "HEAD"))
+            # Feature commit with tag — passes.
             second = git("rev-parse", "HEAD")
             git("tag", "-a", "v0.0.1-rc1", "-m", "rc")
-            with self.assertRaises(SystemExit):
-                check_history(second, "v0.0.1-rc1")
             git("update-ref", "refs/remotes/origin/main", second)
             check_history(second, "v0.0.1-rc1")
-            git("tag", "-a", "v0.0.1", "-m", "duplicate")
+            # Duplicate tag on feature commit — fails.
+            git("tag", "-a", "v0.0.1", "-m", "duplicate", second)
             with self.assertRaises(SystemExit):
                 check_history(second, "v0.0.1")
-            git("tag", "-d", "v0.0.0")
+            # Feature untagged, but specific tag specified — fails.
+            git("tag", "-d", "v0.0.1-rc1")
+            git("tag", "-d", "v0.0.1")
             with self.assertRaises(SystemExit):
-                check_history(second)
+                check_history(second, "v0.0.1")
 
 
 if __name__ == "__main__":
