@@ -5,6 +5,7 @@ const scaffold = @import("new.zig");
 const open = @import("open.zig");
 const list = @import("list.zig");
 const link = @import("link.zig");
+const migrate = @import("migrate.zig");
 const remove = @import("remove.zig");
 const update = @import("update.zig");
 const help = @import("help.zig");
@@ -13,7 +14,7 @@ const options = @import("options.zig");
 const Result = struct {
     status: u8 = 0,
     message: []const u8 = "",
-    action: enum { print, add, new, list, open, link, unlink, remove, update } = .print,
+    action: enum { print, add, new, list, open, link, unlink, remove, update, migrate } = .print,
 };
 
 fn versionMessage(comptime tag: []const u8) []const u8 {
@@ -54,6 +55,7 @@ fn dispatchParsed(parsed: options.Parsed) Result {
         .open => if (args.len == 2) .{ .action = .open } else invalid,
         .link => if (args.len == 2) .{ .action = .link } else invalid,
         .unlink => if (args.len == 2) .{ .action = .unlink } else invalid,
+        .migrate => if (args.len == 1) .{ .action = .migrate } else invalid,
         .remove => if (args.len == 2) .{ .action = .remove } else invalid,
         .update => if (args.len == 2) .{ .action = .update } else invalid,
     };
@@ -84,6 +86,9 @@ pub fn main(init: std.process.Init) !u8 {
         .add => add.run(init, args[1], if (args.len == 3) args[2] else null, opts) catch |err| {
             result = .{ .status = 1, .message = add.diagnostic(err) };
         },
+        .migrate => migrate.run(init, opts) catch |err| {
+            result = .{ .status = 1, .message = migrate.diagnostic(err) };
+        },
         .remove => remove.run(init, args[1], opts) catch |err| {
             result = .{ .status = 1, .message = remove.diagnostic(err) };
         },
@@ -105,6 +110,7 @@ pub fn main(init: std.process.Init) !u8 {
 
 // LCOV_EXCL_START
 test {
+    _ = migrate;
     _ = remove;
     _ = update;
     _ = scaffold;
@@ -122,7 +128,7 @@ test "overview lists each primary command once and labels aliases" {
     inline for (@typeInfo(help.Command).@"enum".field_names) |name| {
         try std.testing.expectEqual(1, std.mem.count(u8, result.message, "\n  " ++ name ++ " "));
     }
-    try std.testing.expectEqual(10, std.mem.count(u8, result.message, "\n  "));
+    try std.testing.expectEqual(11, std.mem.count(u8, result.message, "\n  "));
     try std.testing.expectEqual(0, std.mem.count(u8, result.message, "[planned]"));
     try std.testing.expectEqual(1, std.mem.count(u8, result.message, "(alias clone)"));
     try std.testing.expectEqual(1, std.mem.count(u8, result.message, "(alias pull)"));

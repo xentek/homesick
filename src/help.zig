@@ -1,6 +1,6 @@
 const std = @import("std");
 
-pub const Command = enum { add, new, list, open, link, unlink, remove, update, version, help };
+pub const Command = enum { add, new, list, open, link, unlink, remove, update, migrate, version, help };
 
 const quiet = "-q, --quiet suppress routine messages, keeping requested output and warnings.";
 const preview = "-d, --dry-run preview without changes or remote access.";
@@ -165,6 +165,18 @@ const entries = [_]Entry{
         .example = "update work",
     },
     .{
+        .command = .migrate,
+        .summary = "Move legacy castles and rename old manifests",
+        .description =
+        \\Preview all moves from ~/.homesick/repos to ~/.homezick/repos and
+        \\rename root .homesick_subdir files in both stores to .homezick_subdir.
+        \\Confirm to apply and retarget owned links. Collisions stop the plan.
+        \\Tracked renames change Git status and may affect Ruby Homesick.
+        \\Review with git status in each castle. Nothing is staged or committed.
+        ,
+        .example = "migrate --dry-run",
+    },
+    .{
         .command = .version,
         .summary = "Print the installed version",
         .description =
@@ -194,7 +206,7 @@ pub const overview = blk: {
         text = text ++ std.fmt.comptimePrint("  {s:<25} {s}{s}\n", .{ entry.syntax(), entry.summary, alias });
     }
     break :blk text ++ "\n" ++ placement ++ "\n" ++ quiet ++ "\n" ++
-        "Add, new, open, link, unlink, remove and update: " ++ preview ++ "\nLink only: " ++ conflicts ++
+        "Add, new, open, link, unlink, remove, update and migrate: " ++ preview ++ "\nLink only: " ++ conflicts ++
         "\n-v and --version are deprecated. Use 'homezick version'.\nRun 'homezick help <command>' for details.\n";
 };
 

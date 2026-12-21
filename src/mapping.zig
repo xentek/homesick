@@ -113,10 +113,50 @@ pub fn collectRepo(io: Io, arena: std.mem.Allocator, repo: Dir) !Plan {
 pub fn matches(io: Io, arena: std.mem.Allocator, dir: Dir, name: Path, source: Path) !bool {
     var buffer: [Dir.max_path_bytes]u8 = undefined;
     const target = buffer[0..try dir.readLink(io, name, &buffer)];
+    return matchesTarget(io, arena, dir, target, source);
+}
+
+fn matchesTarget(io: Io, arena: std.mem.Allocator, dir: Dir, target: Path, source: Path) !bool {
     if (std.mem.eql(u8, target, source)) return true;
     if (!std.mem.eql(u8, Dir.path.basename(target), Dir.path.basename(source))) return false;
     const parent = dir.realPathFileAlloc(io, Dir.path.dirname(target) orelse ".", arena) catch return false;
     return std.mem.eql(u8, parent, Dir.path.dirname(source).?);
+}
+
+pub const Owned = struct {
+    target: Path,
+    path: Path,
+    source: Path,
+    stat: Dir.Stat,
+};
+
+pub fn ownedLinks(io: Io, arena: std.mem.Allocator, root: Dir, repo: Dir) ![]const Owned {
+    // Git may omit an empty home/ from an otherwise valid clone.
+    _ = repo.statFile(io, "home", .{ .follow_symlinks = false }) catch |err| {
+        if (err == error.FileNotFound) return &.{};
+        return err;
+    };
+    const plan = try collectRepo(io, arena, repo);
+    var owned: std.ArrayList(Owned) = .empty;
+    for (plan.paths) |path| {
+        const dir = openPath(io, root, Dir.path.dirname(path) orelse "", false) catch |err| {
+            if (err == error.FileNotFound) continue;
+            return err;
+        };
+        defer dir.close(io);
+        const name = Dir.path.basename(path);
+        const stat = dir.statFile(io, name, .{ .follow_symlinks = false }) catch |err| {
+            if (err == error.FileNotFound) continue;
+            return err;
+        };
+        if (stat.kind != .sym_link) continue;
+        const source = try Dir.path.join(arena, &.{ plan.source, path });
+        var buffer: [Dir.max_path_bytes]u8 = undefined;
+        const target = buffer[0..try dir.readLink(io, name, &buffer)];
+        if (try matchesTarget(io, arena, dir, target, source))
+            try owned.append(arena, .{ .target = try arena.dupe(u8, target), .path = path, .source = source, .stat = stat });
+    }
+    return owned.items;
 }
 
 // LCOV_EXCL_START

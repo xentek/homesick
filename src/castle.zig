@@ -33,6 +33,13 @@ pub fn openRepos(io: std.Io, root: Dir, store: []const u8) !Dir {
     return base.openDir(io, "repos", options);
 }
 
+pub fn storeDir(io: std.Io, root: Dir, store: []const u8) !?Dir {
+    return openRepos(io, root, store) catch |err| switch (err) {
+        error.FileNotFound => null,
+        else => return err,
+    };
+}
+
 fn openCastle(io: std.Io, root: Dir, store: []const u8, name: []const u8) !Dir {
     const repos = try openRepos(io, root, store);
     defer repos.close(io);

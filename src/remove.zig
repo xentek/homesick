@@ -106,39 +106,6 @@ fn inspect(git: Git, path: Str, live: bool) !Checkout {
     return .{ .state = state, .refs = refs };
 }
 
-const Owned = struct {
-    path: Str,
-    source: Str,
-    stat: Dir.Stat,
-};
-
-fn ownedLinks(git: Git, root: Dir) ![]const Owned {
-    // Git may omit an empty home/ from an otherwise valid clone.
-    _ = git.dir.statFile(git.io, "home", .{ .follow_symlinks = false }) catch |err| {
-        if (err == error.FileNotFound) return &.{};
-        return err;
-    };
-    const plan = try mapping.collectRepo(git.io, git.arena, git.dir);
-    var owned: std.ArrayList(Owned) = .empty;
-    for (plan.paths) |path| {
-        const dir = mapping.openPath(git.io, root, Dir.path.dirname(path) orelse "", false) catch |err| {
-            if (err == error.FileNotFound) continue;
-            return err;
-        };
-        defer dir.close(git.io);
-        const name = Dir.path.basename(path);
-        const stat = dir.statFile(git.io, name, .{ .follow_symlinks = false }) catch |err| {
-            if (err == error.FileNotFound) continue;
-            return err;
-        };
-        if (stat.kind != .sym_link) continue;
-        const source = try Dir.path.join(git.arena, &.{ plan.source, path });
-        if (try mapping.matches(git.io, git.arena, dir, name, source))
-            try owned.append(git.arena, .{ .path = path, .source = source, .stat = stat });
-    }
-    return owned.items;
-}
-
 fn confirm(io: std.Io) !bool {
     try std.Io.File.stderr().writeStreamingAll(io, "Delete this local checkout and the listed links? [y/N] ");
     var buffer: [128]u8 = undefined;
@@ -168,7 +135,7 @@ pub fn run(init: std.process.Init, name: Str, opts: Options) !void {
     defer parent.close(io);
     const git: Git = .{ .io = io, .arena = arena, .dir = dir, .offline = true, .reject_warnings = true };
     const before = try inspect(git, path, !opts.dry_run);
-    const links = try ownedLinks(git, root);
+    const links = try mapping.ownedLinks(io, arena, root, dir);
     var plan = std.Io.Writer.Allocating.init(arena);
     try plan.writer.print("Remove local checkout: {s}\n", .{path});
     for (links) |item| try plan.writer.print("Unlink: ~/{s}\n", .{item.path});
@@ -184,7 +151,7 @@ pub fn run(init: std.process.Init, name: Str, opts: Options) !void {
     if ((try current.stat(io)).inode != original.inode or !eql(u8, path, try current.realPathFileAlloc(io, ".", arena)))
         return error.Changed;
     if (!before.same(try inspect(git, path, true))) return error.Changed;
-    const checked = try ownedLinks(git, root);
+    const checked = try mapping.ownedLinks(io, arena, root, dir);
     if (checked.len != links.len) return error.Changed;
     for (links, checked) |a, b| {
         if (!eql(u8, a.path, b.path) or a.stat.inode != b.stat.inode or !eql(u8, a.source, b.source))
