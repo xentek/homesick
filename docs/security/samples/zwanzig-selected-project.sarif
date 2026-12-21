@@ -1,0 +1,323 @@
+{
+  "version": "2.1.0",
+  "$schema": "https://raw.githubusercontent.com/oasis-tcs/sarif-spec/master/Schemata/sarif-schema-2.1.0.json",
+  "runs": [
+    {
+      "tool": {
+        "driver": {
+          "name": "Zwanzig",
+          "informationUri": "https://github.com/forketyfork/zwanzig",
+          "version": "0.18.0",
+          "rules": [
+            {
+              "id": "empty-catch-engine",
+              "shortDescription": {
+                "text": "empty-catch-engine"
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              }
+            },
+            {
+              "id": "optional-unwrap",
+              "shortDescription": {
+                "text": "optional-unwrap"
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              }
+            },
+            {
+              "id": "swallowed-error",
+              "shortDescription": {
+                "text": "swallowed-error"
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              }
+            },
+            {
+              "id": "unreachable-code-engine",
+              "shortDescription": {
+                "text": "unreachable-code-engine"
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              }
+            },
+            {
+              "id": "store-violations-engine",
+              "shortDescription": {
+                "text": "store-violations-engine"
+              },
+              "defaultConfiguration": {
+                "level": "error"
+              }
+            },
+            {
+              "id": "stack-escape-engine",
+              "shortDescription": {
+                "text": "stack-escape-engine"
+              },
+              "defaultConfiguration": {
+                "level": "error"
+              }
+            },
+            {
+              "id": "divide-by-zero-engine",
+              "shortDescription": {
+                "text": "divide-by-zero-engine"
+              },
+              "defaultConfiguration": {
+                "level": "error"
+              }
+            },
+            {
+              "id": "slice-bounds-engine",
+              "shortDescription": {
+                "text": "slice-bounds-engine"
+              },
+              "defaultConfiguration": {
+                "level": "error"
+              }
+            },
+            {
+              "id": "dupe-import",
+              "shortDescription": {
+                "text": "dupe-import"
+              }
+            },
+            {
+              "id": "todo",
+              "shortDescription": {
+                "text": "todo"
+              }
+            },
+            {
+              "id": "file-as-struct",
+              "shortDescription": {
+                "text": "file-as-struct"
+              }
+            },
+            {
+              "id": "unused-decl",
+              "shortDescription": {
+                "text": "unused-decl"
+              }
+            },
+            {
+              "id": "unreachable-code",
+              "shortDescription": {
+                "text": "unreachable-code"
+              }
+            },
+            {
+              "id": "empty-defer",
+              "shortDescription": {
+                "text": "empty-defer"
+              }
+            },
+            {
+              "id": "empty-errdefer",
+              "shortDescription": {
+                "text": "empty-errdefer"
+              }
+            },
+            {
+              "id": "shadowed-variable",
+              "shortDescription": {
+                "text": "shadowed-variable"
+              }
+            },
+            {
+              "id": "identifier-style",
+              "shortDescription": {
+                "text": "identifier-style"
+              }
+            },
+            {
+              "id": "sentinel-alloc",
+              "shortDescription": {
+                "text": "sentinel-alloc"
+              }
+            },
+            {
+              "id": "unused-parameter",
+              "shortDescription": {
+                "text": "unused-parameter"
+              }
+            },
+            {
+              "id": "return-local-ptr",
+              "shortDescription": {
+                "text": "return-local-ptr"
+              }
+            },
+            {
+              "id": "deinit-lifecycle",
+              "shortDescription": {
+                "text": "deinit-lifecycle"
+              }
+            }
+          ]
+        }
+      },
+      "results": [
+        {
+          "ruleId": "swallowed-error",
+          "level": "warning",
+          "message": {
+            "text": "Error is swallowed without logging or rethrowing. Consider handling the error properly."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/doctor.zig"
+                },
+                "region": {
+                  "startLine": 50,
+                  "startColumn": 87,
+                  "endLine": 50,
+                  "endColumn": 88
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "swallowed-error",
+          "level": "warning",
+          "message": {
+            "text": "Error is swallowed without logging or rethrowing. Consider handling the error properly."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/doctor.zig"
+                },
+                "region": {
+                  "startLine": 67,
+                  "startColumn": 12,
+                  "endLine": 67,
+                  "endColumn": 13
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "swallowed-error",
+          "level": "warning",
+          "message": {
+            "text": "Error is swallowed without logging or rethrowing. Consider handling the error properly."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/doctor.zig"
+                },
+                "region": {
+                  "startLine": 235,
+                  "startColumn": 99,
+                  "endLine": 235,
+                  "endColumn": 100
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "optional-unwrap",
+          "level": "warning",
+          "message": {
+            "text": "forced optional unwrap can panic at runtime"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/list.zig"
+                },
+                "region": {
+                  "startLine": 171,
+                  "startColumn": 75,
+                  "endLine": 171,
+                  "endColumn": 75
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "optional-unwrap",
+          "level": "warning",
+          "message": {
+            "text": "forced optional unwrap can panic at runtime"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/main.zig"
+                },
+                "region": {
+                  "startLine": 179,
+                  "startColumn": 84,
+                  "endLine": 179,
+                  "endColumn": 84
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "optional-unwrap",
+          "level": "warning",
+          "message": {
+            "text": "forced optional unwrap can panic at runtime"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/migrate.zig"
+                },
+                "region": {
+                  "startLine": 58,
+                  "startColumn": 77,
+                  "endLine": 58,
+                  "endColumn": 77
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "optional-unwrap",
+          "level": "warning",
+          "message": {
+            "text": "forced optional unwrap can panic at runtime"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/new.zig"
+                },
+                "region": {
+                  "startLine": 92,
+                  "startColumn": 27,
+                  "endLine": 92,
+                  "endColumn": 27
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

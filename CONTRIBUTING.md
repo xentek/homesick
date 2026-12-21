@@ -178,6 +178,13 @@ The report lists totals and missed lines in the log and GitHub job summary.
 Coverage below 70% triggers a warning. Failed tests and missing, empty or
 unreadable coverage data fail CI.
 
+## Static analysis research
+
+The [Zig scanner evaluation](docs/security/static-analysis.md) records the
+comparison of Zwanzig, ZLint and Ephor, including reproducible fixture
+commands and native report samples. Production scanner integration and
+signed release evidence are tracked in #59.
+
 ## Preview and publish the site
 
 Use Hugo **0.172.4** from the repository root. No theme package or Node

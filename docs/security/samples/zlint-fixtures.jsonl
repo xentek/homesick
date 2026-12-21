@@ -1,0 +1,1 @@
+{"level":"warn","message":"`catch` statement suppresses errors","code":"suppressed-errors","labels":[{"start":{"line":24,"column":14},"end":{"line":24,"column":22},"primary":false,"label":null}],"source_name":"fixtures/positive.zig","help":"Handle this error or propagate it to the caller with `try`."}
