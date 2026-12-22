@@ -235,6 +235,7 @@ pub fn guidance(name: []const u8) ?[]const u8 {
     inline for (examples) |example| {
         if (std.mem.eql(u8, name, example[0]))
             return "'" ++ example[0] ++ "' is intentionally unsupported. Homezick leaves repository work to you.\n" ++
+                "See https://xentek.github.io/homezick/commands/unsupported/ for details.\n" ++
                 "First run 'homezick open <castle>'.\n" ++ example[1] ++ "\n";
     }
     return null;
@@ -251,6 +252,7 @@ pub const overview = blk: {
         "Add, new, open, link, unlink, remove, update and migrate: " ++ preview ++ "\nLink only: " ++ conflicts ++
         "\n-v and --version are deprecated. Use 'homezick version'.\n" ++
         "Homezick intentionally leaves push, commit, track, diff and status unsupported.\n" ++
+        "See https://xentek.github.io/homezick/commands/unsupported/ for details.\n" ++
         "Homezick disables exec, exec_all and rc. Issues and PRs to implement them will be closed.\n" ++
         "Run 'homezick help <command>' for details.\n";
 };
