@@ -165,7 +165,7 @@ jobs:
         if: always()
         run: |
           if ! jq -e '.version == "2.1.0" and (.runs | length) > 0' zwanzig-project.sarif >/dev/null 2>&1; then
-            echo '{"version":"2.1.0","$schema":"https://raw.githubusercontent.com/oasis-tcs/sarif-spec/main/sarif-2.1.0/schema/sarif-schema-2.1.0.json","runs":[]}' > zwanzig-project.sarif
+            printf '{"version":"2.1.0","runs":[{"tool":{"driver":{"name":"Zwanzig"}},"invocations":[],"results":[{"ruleId":"zwanzig-unavailable","level":"note","message":{"text":"Zwanzig did not produce results. Review security artifacts manually."}}]}]}' > zwanzig-project.sarif
           fi
       - name: Validate SARIF schema
         run: |
