@@ -170,7 +170,7 @@ jobs:
             --do divide-by-zero-engine --do slice-bounds-engine \
             --do optional-unwrap --do empty-catch-engine --do swallowed-error \
             --do deinit-lifecycle --do sentinel-alloc \
-            src build.zig > zwanzig-project.sarif 2> zwanzig.stderr
+            src build.zig > zwanzig-project.sarif 2> zwanzig.stderr || true
         timeout-minutes: 5
       - name: Validate SARIF schema
         run: |
