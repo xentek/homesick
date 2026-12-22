@@ -253,7 +253,9 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: signature
-          path: dist/SHA256SUMS.sigstore.json
+          path: |
+            dist/SHA256SUMS.sigstore.json
+            dist/SHA256SUMS
           if-no-files-found: error
           overwrite: true
 
