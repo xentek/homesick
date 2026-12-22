@@ -61,11 +61,13 @@ pub fn parse(args: []const Str) Parsed {
         } else if (is(arg, "-v", "--version") and args.len == 1) {
             parsed.version_flag = true;
         } else if (is(arg, "-p", "--pretend")) {
-            return .{ .problem = "Pretend was removed. Use -d or --dry-run instead.\n" };
+            return .{ .problem = "Pretend was removed. Use -d or --dry-run instead.\n" ++
+                "See https://xentek.github.io/homezick/commands/unsupported/ for details.\n" };
         } else {
             inline for (.{ "--no-pretend", "--skip-pretend", "--skip-skip", "--skip-quiet" }) |flag| {
                 if (std.mem.eql(u8, arg, flag))
-                    return .{ .problem = flag ++ " was deprecated and removed from Homezick.\n" };
+                    return .{ .problem = flag ++ " was deprecated and removed from Homezick.\n" ++
+                        "See https://xentek.github.io/homezick/commands/unsupported/ for details.\n" };
             }
             if (parsed.count != 0) {
                 if (help.lookup(parsed.positional[0])) |topic| return .{ .problem = topic.usage };
