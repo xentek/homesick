@@ -165,30 +165,7 @@ jobs:
         if: always()
         run: |
           if ! jq -e '.version == "2.1.0" and (.runs | length) > 0' zwanzig-project.sarif >/dev/null 2>&1; then
-            jq -n '{
-              version: "2.1.0",
-              "$schema": "https://raw.githubusercontent.com/oasis-tcs/sarif-spec/main/sarif-2.1/schema/sarif-schema-2.1.0.json",
-              runs: [{
-                tool: {
-                  driver: {
-                    name: "Zwanzig",
-                    version: "0.18.0",
-                    rules: [{
-                      id: "zwanzig-unavailable",
-                      shortDescription: { text: "Zwanzig binary unavailable" },
-                      defaultConfiguration: { level: "note" },
-                      help: { text: "Zwanzig did not run on this platform (e.g. AVX mismatch). Review security artifacts manually." }
-                    }]
-                  }
-                },
-                invocations: [{ executionSuccessful: false }],
-                results: [{
-                  ruleId: "zwanzig-unavailable",
-                  level: "note",
-                  message: { text: "Zwanzig did not produce results. The binary may have crashed (e.g. illegal instruction / AVX mismatch). Review security artifacts manually." }
-                }]
-              }]
-            }' > zwanzig-project.sarif
+            printf '{"version":"2.1.0","runs":[{"tool":{"driver":{"name":"Zwanzig"}},"invocations":[],"results":[{"ruleId":"zwanzig-unavailable","level":"note","message":{"text":"Zwanzig did not produce results. Review security artifacts manually."}}]}]}' > zwanzig-project.sarif
           fi
       - name: Validate SARIF schema
         run: |
