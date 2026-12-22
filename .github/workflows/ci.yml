@@ -159,6 +159,7 @@ jobs:
           gh release download v0.18.0 --repo forketyfork/zwanzig \
             --pattern zwanzig-v0.18.0-zig-0.17.1-linux-x86_64.tar.gz \
             --dir "$RUNNER_TEMP"
+          mv "$RUNNER_TEMP/zwanzig-v0.18.0-zig-0.17.1-linux-x86_64.tar.gz" "$archive"
           echo "9870cd569e3380651c87e5107cc2dd7f341bf12eca8fcd155ef4cea94fc119f7  $archive" | sha256sum --check
           tar -xzf "$archive" -C "$RUNNER_TEMP"
           chmod +x "$RUNNER_TEMP/zwanzig"
