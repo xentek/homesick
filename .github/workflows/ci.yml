@@ -41,17 +41,6 @@ jobs:
           python3 -B tests/release.py
           python3 scripts/release.py
 
-      - name: Require successful main CI for this commit
-        if: false
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          sha=$(git rev-parse HEAD)
-          run=$(gh run list --workflow ci.yml --event push --branch main --commit "$sha" --status success --json databaseId --jq '.[0].databaseId // empty')
-          if [[ -z "$run" ]]; then
-            echo "::error::No successful main CI run for $sha. Wait for it to pass and retry."
-            exit 1
-          fi
 
       - name: Install Zig and kcov
         run: |
