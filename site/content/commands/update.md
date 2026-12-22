@@ -27,6 +27,6 @@ This is the equivalent of `homesick update`. The key difference: Homezick only f
 
 Homezick does not add or remove links — it only updates the Git checkout. Run `homezick link` after updating to pick up new files.
 
-**Aliases:** `pull`.
+**Homesick comparison:** This is the equivalent of `homesick update <castle>`. The `pull` alias matches Ruby homesick's naming but uses these same fast-forward checks.
 
 **Flags:** `-d` (dry-run). `-q` (quiet).

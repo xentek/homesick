@@ -22,3 +22,7 @@ Use `homezick help <command>` for syntax, flags and examples.
 | [`version`](version/) | Print the installed version. |
 
 Preview changes with `--dry-run` on commands that support it.
+
+## Unsupported commands
+
+`push`, `commit`, `track`, `diff`, `status`, `exec`, `exec_all` and `rc` are intentionally unsupported. See [Unsupported commands](unsupported/) for the rationale and alternatives.

@@ -23,3 +23,5 @@ Verifies that required tools are available (Git, `sha256sum`/`shasum`, `tar`, `g
 This is read-only. Nothing is modified. Returns a non-zero exit code if problems were found — useful for scripts or CI.
 
 Run this after installing Homezick for the first time, or if something feels wrong.
+
+**Flags:** `-q` (quiet). Diagnostic output remains visible even with `--quiet`.

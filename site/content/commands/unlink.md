@@ -15,6 +15,8 @@ Removes only links matching the castle's current `home/` entries. Uses the same 
 
 Stale links outside the current layout are not discovered. If a castle's manifest changed, old links may remain — remove them manually.
 
+**Homesick comparison:** This is the equivalent of `homesick unsymlink <castle>`.
+
 **When to use this:**
 
 - Before editing a castle's files and re-linking with new paths

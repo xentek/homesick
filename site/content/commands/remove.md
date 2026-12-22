@@ -28,6 +28,6 @@ The remote is never deleted — only the local checkout. This is the only way to
 
 This is the equivalent of `homesick destroy`. The safety checks are stricter — where homesick asks yes/no, Homezick inspects first.
 
-**Aliases:** `destroy`, `rm`.
+**Aliases:** `destroy` (Ruby homesick compat), `rm` (convenience).
 
 **Flags:** `-d` (dry-run) previews without checking remote refs. `-q` (quiet).

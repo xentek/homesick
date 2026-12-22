@@ -2,11 +2,12 @@
 
 ## Git workflow scope
 
-The Ruby commands `push`, `commit`, `track`, `diff` and `status` are
-intentionally unsupported. Users manage their own repository and staging
-decisions inside `homezick open <castle>`. Requests and pull requests to
-implement these commands will likely be closed. Improvements to their
-guidance are welcome.
+Users manage their own repository and staging decisions inside
+`homezick open <castle>`. Homezick intentionally leaves push, commit,
+track, diff and status unsupported — you already have `git` on your PATH.
+See [Unsupported commands](https://xentek.github.io/homezick/commands/unsupported/)
+for the full rationale. Requests and pull requests to implement these
+commands will be closed as wontfix. Improvements to the guidance are welcome.
 
 ## Disabled execution commands
 
@@ -14,6 +15,19 @@ Homezick excludes `exec`, `exec_all` and `rc`. Running caller-supplied
 commands in checkouts or evaluating repository hooks can execute code
 outside the user's control. Issues and PRs to implement these commands
 will be closed. Keep diagnostics independent of arguments and castle files.
+
+## Unsupported commands
+
+Homezick intentionally does not implement `push`, `commit`, `track`, `diff`,
+and `status`. These are Git operations best handled directly. See
+[Unsupported commands](https://xentek.github.io/homezick/commands/unsupported/)
+for the full rationale and the recommended workflow using `homezick open <castle>`
+followed by `git` commands.
+
+Issues and pull requests to add any of these commands will be closed as
+wontfix. If you have feedback on the philosophy or want to discuss a specific
+use case, open an issue with the `discussion` label rather than a feature
+request.
 
 ## From issue to merge
 
