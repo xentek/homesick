@@ -45,9 +45,13 @@ def check_history(revision, tag=None):
                 if tag_commit != revision or len(names) != 1:
                     sys.exit(f"{tag} must be an annotated tag on {commit}")
             break
-        # Non-release commits (chore, docs, fix without version bump) are exempt.
+        # Non-release commits (chore, docs, PR merge commits, multi-parent merges)
+        # are exempt from the tag requirement.
         msg = git("log", "-1", "--format=%s", commit).strip()
-        if not (msg.startswith("feat:") or msg.startswith("fix:")):
+        parents = git("rev-parse", f"{commit}^@").splitlines()
+        is_merge = len(parents) > 1
+        is_pr_merge = bool(re.search(r"\s\(#\d+\)\s*$", msg))
+        if is_merge or is_pr_merge or not (msg.startswith("feat:") or msg.startswith("fix:")):
             continue
         if len(names) != 1:
             sys.exit(f"Expected one annotated SemVer tag on {commit}, found {names}")
@@ -71,7 +75,12 @@ if __name__ == "__main__":
     if os.environ["GITHUB_EVENT_NAME"] == "push":
         if os.environ["GITHUB_REF_TYPE"] == "tag":
             tag = os.environ["GITHUB_REF_NAME"]
-        check_history(git("rev-parse", "HEAD"), tag)
+            # When a tag is pushed, resolve the commit the tag points to
+            # (HEAD may be ahead if fix commits were added after the feature merge).
+            revision = git("rev-parse", f"refs/tags/{tag}^{{commit}}")
+        else:
+            revision = git("rev-parse", "HEAD")
+        check_history(revision, tag)
     elif os.environ["GITHUB_EVENT_NAME"] == "pull_request":
         # Exercise both suffixes in the native archive tests on every PR.
         tag = "v0.0.0-rc.1+build.2"
