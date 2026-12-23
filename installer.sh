@@ -245,11 +245,17 @@ main() {
     offer_removal
     resolution homezick
     if [ "$winner" != "$dest" ]; then
-        if [ "$dir" = "$local_bin" ]; then echo 'Run export PATH="$HOME/.local/bin:$PATH" to select this install.'
-        else echo 'Run export PATH="$HOME/bin:$PATH" to select this install.'; fi
+        if [ "$dir" = "$local_bin" ]; then
+            # shellcheck disable=SC2016
+            echo 'Run export PATH="$HOME/.local/bin:$PATH" to select this install.'
+        else
+            # shellcheck disable=SC2016
+            echo 'Run export PATH="$HOME/bin:$PATH" to select this install.'
+        fi
     fi
     resolution homesick
     if safe_dir "$HOME/.local" && safe_dir "$local_bin" && [ -L "$shim" ] && [ "$(readlink "$shim")" = "$target" ] && [ "$winner" != "$shim" ]; then
+        # shellcheck disable=SC2016
         echo 'To prefer the shim, run export PATH="$HOME/.local/bin:$PATH" before using homesick.'
     fi
     echo 'Make PATH changes persistent in your shell profile. Restart your shell or clear its command cache (hash -r or rehash).'

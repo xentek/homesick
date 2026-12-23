@@ -1,4 +1,5 @@
 #!/bin/sh
+# shellcheck shell=sh disable=SC2030,SC2031,SC2012,SC2016
 set -eu
 binary=$1
 version=$2
@@ -128,7 +129,7 @@ check 2 pull work --no-skip
 check 2 link work --unknown
 for command in add clone; do
     check 0 -q "$command" repo example -d
-    grep -Fq '~/.homezick/repos/example' "$tmp/out"
+    grep -Fq "$HOME/.homezick/repos/example" "$tmp/out"
     check 0 "$command" --dry-run repo
     grep -q 'offline' "$tmp/out"
 done
