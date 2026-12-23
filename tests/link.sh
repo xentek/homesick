@@ -216,8 +216,8 @@ cp "$repo/.homezick_subdir" "$repo/.homesick_subdir"
 mkdir -p "$HOME/.homezick/repos/work/home"
 for command in link unlink; do
     if invoke "$command" work; then exit 1; fi
-    grep -Fq '~/.homezick/repos/work' "$HOME/err"
-    grep -Fq '~/.homesick/repos/work' "$HOME/err"
+    grep -Fq "$HOME/.homezick/repos/work" "$HOME/err"
+    grep -Fq "$HOME/.homesick/repos/work" "$HOME/err"
 done
 test -L "$HOME/.config/app/file"
 test ! -L "$HOME/another"

@@ -169,9 +169,36 @@ tasks:
         fi
 
   lint:
-    desc: Check Zig source formatting
+    desc: Check Zig source formatting and shell script hygiene
     preconditions:
       - sh: command -v zig
         msg: zig not installed.
+      - sh: command -v shellcheck
+        msg: shellcheck not installed.
     cmds:
       - zig fmt --check build.zig src
+      - shellcheck -s sh installer.sh tests/smoke.sh tests/add.sh tests/link.sh tests/open.sh
+      - shellcheck scripts/package.sh scripts/sbom.sh scripts/evidence-index.sh tests/archive.sh tests/subjects.sh
+
+  format:
+    desc: Format shell scripts with shfmt
+    preconditions:
+      - sh: command -v shfmt
+        msg: shfmt not installed.
+    cmds:
+      - shfmt -i 2 -w scripts/package.sh scripts/sbom.sh scripts/evidence-index.sh tests/archive.sh tests/subjects.sh
+
+  shellcheck-portability:
+    desc: Verify installer.sh syntax under sh, bash, and zsh
+    preconditions:
+      - sh: command -v sh
+        msg: sh not installed.
+      - sh: command -v bash
+        msg: bash not installed.
+      - sh: command -v zsh
+        msg: zsh not installed.
+    cmds:
+      - sh -n installer.sh && printf 'sh: OK\n'
+      - bash -n installer.sh && printf 'bash: OK\n'
+      - zsh -n installer.sh && printf 'zsh: OK\n'
+

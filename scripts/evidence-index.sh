@@ -15,21 +15,20 @@ commit="$(git rev-parse HEAD)"
 # Gather digests of security artifacts if they exist.
 sha_zwanzig=""
 sha_sbom=""
-sha_index=""
 if [[ -f zwanzig-project.sarif ]]; then
-    sha_zwanzig="$(sha256sum zwanzig-project.sarif | awk '{print $1}')"
+  sha_zwanzig="$(sha256sum zwanzig-project.sarif | awk '{print $1}')"
 fi
 if [[ -f sbom.json ]]; then
-    sha_sbom="$(sha256sum sbom.json | awk '{print $1}')"
+  sha_sbom="$(sha256sum sbom.json | awk '{print $1}')"
 fi
 
 # Determine scan status: complete if SARIF exists, incomplete otherwise.
 if [[ -z "$sha_zwanzig" ]]; then
-    scan_status="incomplete"
-    scan_note="Zwanzig analysis not performed"
+  scan_status="incomplete"
+  scan_note="Zwanzig analysis not performed"
 else
-    scan_status="complete"
-    scan_note="Advisory — reviewed baseline"
+  scan_status="complete"
+  scan_note="Advisory — reviewed baseline"
 fi
 
 # Build the index.

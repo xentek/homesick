@@ -73,8 +73,8 @@ for command in add clone; do
     reject "$command" seed old
     test ! -e "$repos/old"
     reject "$command" seed seed
-    grep -Fq '~/.homezick/repos/seed' err
-    grep -Fq '~/.homesick/repos/seed' err
+    grep -Fq "$HOME/.homezick/repos/seed" err
+    grep -Fq "$HOME/.homesick/repos/seed" err
     mkdir "$legacy/legacy"
     git clone -q --bare seed "$HOME/legacy.git"
     reject "$command" "$HOME/legacy.git"
