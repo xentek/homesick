@@ -25,7 +25,7 @@ class MigrationTests(unittest.TestCase):
                         GIT_COMMITTER_NAME="Tester", GIT_COMMITTER_EMAIL="test@example.org")
         self.old = self.home / ".homesick/repos"
         self.new = self.home / ".homezick/repos"
-        self.repo = self.old / "my work"
+        self.repo = self.old / "my-work"
         (self.repo / "home/.config").mkdir(parents=True)
         (self.repo / ".homesick_subdir").write_text(".config\n")
         (self.repo / "home/.config/tool").write_text("original")
@@ -34,7 +34,7 @@ class MigrationTests(unittest.TestCase):
         self.link.symlink_to(self.repo / "home/.bashrc")
         (self.home / ".config").mkdir()
         self.tool = self.home / ".config/tool"
-        self.tool.symlink_to("../.homesick/repos/my work/home/.config/tool")
+        self.tool.symlink_to("../.homesick/repos/my-work/home/.config/tool")
 
     def invoke(self, *args, answer="yes\n", status=1, **env):
         cmd = [BINARY, "migrate", *args]

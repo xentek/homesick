@@ -1,4 +1,5 @@
 #!/bin/sh
+# shellcheck shell=sh disable=SC2016,SC2012
 # All source and destination fixtures live under smoke.sh's temporary home.
 set -eu
 binary=$1

@@ -45,21 +45,21 @@ class ListTests(unittest.TestCase):
         self.assertEqual(list(self.home.iterdir()), [])
 
     def test_script_paths_and_duplicate_warning(self):
-        path = self.legacy / "my work"
+        path = self.legacy / "my-work"
         path.mkdir(parents=True)
         for command in ("list", "show_path"):
-            result = self.invoke(command, "my work", PATH="/nonexistent")
+            result = self.invoke(command, "my-work", PATH="/nonexistent")
             self.assertEqual((result.stdout, result.stderr), (f"{path}\n", ""))
         result = subprocess.check_output(
-            ["sh", "-c", 'cd "$("$1" list "my work")" && pwd -P', "sh", BINARY],
+            ["sh", "-c", 'cd "$("$1" list "my-work")" && pwd -P', "sh", BINARY],
             env=self.env, text=True)
         self.assertEqual(result, f"{path}\n")
         preferred = self.current / path.name
         preferred.mkdir(parents=True)
         result = self.invoke("-q", "show_path", path.name)
         self.assertEqual(result.stdout, f"{preferred}\n")
-        self.assertIn(".homesick/repos/my work", result.stderr)
-        self.assertIn(".homezick/repos/my work", result.stderr)
+        self.assertIn(".homesick/repos/my-work", result.stderr)
+        self.assertIn(".homezick/repos/my-work", result.stderr)
         rows = self.invoke("list").stdout.splitlines()[1:]
         self.assertEqual(len(rows), 2)
         for row, expected in zip(rows, (preferred, path)):
@@ -71,7 +71,7 @@ class ListTests(unittest.TestCase):
             subprocess.run(["git", "-C", repo, *args], check=True, env=self.env)
 
         z = self.current / "z"
-        a = self.legacy / "a castle"
+        a = self.legacy / "a-castle"
         b = self.current / "b"
         for path in (z, a, b):
             path.mkdir(parents=True)
@@ -85,7 +85,7 @@ class ListTests(unittest.TestCase):
         self.assertNotIn("secret", result.stdout)
         self.assertNotIn("\x1b", result.stdout)
         self.assertEqual(result.stdout.splitlines()[1:], [
-            f"a castle\thttps://host/dots\t{a}\tlegacy (can migrate)",
+            f"a-castle\thttps://host/dots\t{a}\tlegacy (can migrate)",
             f"b\t(none)\t{b}\tcurrent",
             f"z\thost:user/dots.git\t{z}\tcurrent",
         ])

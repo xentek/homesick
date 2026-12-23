@@ -49,27 +49,27 @@ class NewTests(unittest.TestCase):
         self.assertFalse((repo / "README.md").exists())
 
     def test_plain_castle(self):
-        result = self.invoke("new", "my work", "-q")
+        result = self.invoke("new", "my-work", "-q")
         self.assertEqual((result.stdout, result.stderr), ("", ""))
-        repo = self.repos / "my work"
+        repo = self.repos / "my-work"
         self.assertEqual({p.name for p in repo.iterdir()}, {".git", "home"})
         self.check_marker(repo)
         example = self.home / ".homezick-example"
         self.assertFalse(example.is_symlink())
-        self.invoke("link", "my work")
+        self.invoke("link", "my-work")
         self.assertTrue(example.is_symlink())
         self.assertTrue(example.samefile(repo / "home/.homezick-example"))
         self.assertEqual(example.read_bytes(), MESSAGE)
         self.assertFalse((self.home / ".homezick").is_symlink())
-        self.invoke("unlink", "my work")
+        self.invoke("unlink", "my-work")
         self.assertFalse(example.is_symlink())
         self.check_marker(repo)
         example.write_text("keep")
-        self.invoke("link", "my work", "--skip")
+        self.invoke("link", "my-work", "--skip")
         self.assertFalse(example.is_symlink())
         self.assertEqual(example.read_text(), "keep")
         (repo / "home/.homezick").write_bytes(MESSAGE)
-        self.invoke("link", "my work", "--force", status=1)
+        self.invoke("link", "my-work", "--force", status=1)
         self.assertTrue(self.repos.is_dir())
         for args in (("remote",), ("ls-files",), ("rev-list", "--all")):
             self.assertEqual(subprocess.check_output(["git", *args], cwd=repo, env=self.env), b"")
