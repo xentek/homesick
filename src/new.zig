@@ -106,7 +106,7 @@ pub fn run(init: std.process.Init, name: Str, parent: ?Str, opts: Options) !void
 pub fn diagnostic(err: anyerror) Str {
     return switch (err) {
         error.InvalidHome => "Set HOME to an absolute directory.\n",
-        error.InvalidCastle => "Use a single castle name without separators or a leading dash.\n",
+        error.InvalidCastle => "Castle name must contain only ASCII letters, digits, dots, hyphens and underscores (max 255).\n",
         error.InvalidParent => "Use a parent directory without .. or .git components.\n",
         error.InvalidPath, error.ProtectedStore => "Use one hidden directory name such as .config for --subdir.\n",
         error.Redirected => "Unset Git directory and index overrides before creating a castle.\n",

@@ -32,14 +32,14 @@ class RemoveTests(unittest.TestCase):
         (self.origin / ".gitignore").write_text("ignored\n")
         self.git(self.origin, "add", ".")
         self.git(self.origin, "commit", "-qm", "initial")
-        self.repo = self.home / ".homezick/repos/my work"
+        self.repo = self.home / ".homezick/repos/my-work"
         self.git(self.home, "clone", "-q", self.origin, self.repo)
         self.link = self.home / "file"
         self.link.symlink_to(self.repo / "home/file")
         self.shared = self.home / ".config"
         self.shared.mkdir()
         (self.shared / "keep").write_text("local")
-        (self.shared / "tool").symlink_to("../.homezick/repos/my work/home/.config/tool")
+        (self.shared / "tool").symlink_to("../.homezick/repos/my-work/home/.config/tool")
         (self.home / "other").symlink_to(self.shared / "keep")
 
     def invoke(self, *args, answer="yes\n", status=1, **env):

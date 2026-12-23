@@ -2,10 +2,15 @@ const std = @import("std");
 const Dir = std.Io.Dir;
 
 pub fn validName(name: []const u8) bool {
-    return name.len != 0 and name[0] != '-' and
-        !std.mem.eql(u8, name, ".") and !std.mem.eql(u8, name, "..") and
-        !std.ascii.eqlIgnoreCase(name, ".git") and
-        std.mem.indexOfAny(u8, name, "/\\\x00") == null;
+    const len = name.len;
+    if (len == 0 or len > 255) return false;
+    if (name[0] == '-') return false;
+    if (std.mem.eql(u8, name, ".") or std.mem.eql(u8, name, "..")) return false;
+    if (std.ascii.eqlIgnoreCase(name, ".git")) return false;
+    for (name) |c| {
+        if (!std.ascii.isAlphanumeric(c) and c != '.' and c != '_' and c != '-') return false;
+    }
+    return true;
 }
 
 fn ensureDir(io: std.Io, parent: Dir, name: []const u8) !Dir {
@@ -79,10 +84,26 @@ pub fn requireAvailable(io: std.Io, root: Dir, name: []const u8) !void {
 
 // LCOV_EXCL_START
 test "castle names are single components" {
-    for ([_][]const u8{ "", ".", "..", ".git", ".GIT", "../escape", "/tmp", "a/b", "a\\b", "-x", "a\x00b" }) |name|
+    for ([_][]const u8{
+        "",   ".",      "..",        ".git", ".GIT",   "../escape", "/tmp", "a/b", "a\\b",
+        "-x", "a\x00b", "two words", "a\nb", "a\x7fb", "a\x01b",
+    }) |name|
         try std.testing.expect(!validName(name));
-    for ([_][]const u8{ "work", "two words", ".dotfiles", "a..b" }) |name|
+    for ([_][]const u8{
+        "work", ".dotfiles", "a..b", "my-castle",    "my_dot", "V1.2.3",
+        "a",    "A",         "0",    "my-castle.v2",
+    }) |name|
         try std.testing.expect(validName(name));
+}
+
+test "castle name length boundary" {
+    var long: [255]u8 = undefined;
+    @memset(&long, 'a');
+    try std.testing.expect(validName(&long));
+
+    var tooLong: [256]u8 = undefined;
+    @memset(&tooLong, 'a');
+    try std.testing.expect(!validName(&tooLong));
 }
 
 test "duplicate castles prefer the new store for reads and reject writes" {

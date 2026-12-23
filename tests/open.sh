@@ -1,4 +1,5 @@
 #!/bin/sh
+# shellcheck shell=sh disable=SC2016
 # Use a recording executable instead of launching a real interactive shell.
 set -eu
 binary=$1
@@ -44,7 +45,7 @@ invoke 2 open --force work
 invoke 1 open ../work
 test ! -e "$HOME/started"
 
-name='my work; echo unexpected'
+name='my-work'
 legacy="$HOME/.homesick/repos/$name"
 current="$HOME/.homezick/repos/$name"
 mkdir -p "$legacy"

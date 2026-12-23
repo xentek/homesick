@@ -80,7 +80,7 @@ pub fn diagnostic(err: anyerror) []const u8 {
     return switch (err) {
         error.InvalidHome => "Set HOME to an absolute home directory.\n",
         error.InvalidRepository => "Supply a Git repository URL or local path.\n",
-        error.InvalidCastle => "Use a single castle name other than ., .. or .git with no separators or leading dash.\n",
+        error.InvalidCastle => "Castle name must contain only ASCII letters, digits, dots, hyphens and underscores (max 255).\n",
         error.GitUnavailable => "Cannot start Git. Check that git is installed and on PATH.\n",
         error.CloneFailed => "Git clone failed. Check the repository and your access.\n",
         error.AmbiguousCastle, error.PathAlreadyExists => "Castle destination already exists. Choose another name.\n",
