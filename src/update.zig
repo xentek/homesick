@@ -176,7 +176,7 @@ pub fn run(init: std.process.Init, name: Str, dry_run: bool) !Str {
     try checkEnvironment(init);
     const root = try Dir.openDirAbsolute(io, home, .{});
     defer root.close(io);
-    const dir = try castle.resolve(io, root, name, .modify);
+    const dir = try castle.resolve(io, root, arena, home, name, .modify);
     defer dir.close(io);
     const git: Git = .{ .io = io, .arena = arena, .dir = dir, .offline = dry_run };
     const before = try git.inspect();

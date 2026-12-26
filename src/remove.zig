@@ -127,7 +127,7 @@ pub fn run(init: std.process.Init, name: Str, opts: Options) !void {
     if (!Dir.path.isAbsolute(home)) return error.InvalidHome;
     const root = try Dir.openDirAbsolute(io, home, .{});
     defer root.close(io);
-    const dir = try castle.resolve(io, root, name, .modify);
+    const dir = try castle.resolve(io, root, arena, home, name, .modify);
     defer dir.close(io);
     const path = try dir.realPathFileAlloc(io, ".", arena);
     const original = try dir.stat(io);
@@ -146,7 +146,7 @@ pub fn run(init: std.process.Init, name: Str, opts: Options) !void {
     try std.Io.File.stderr().writeStreamingAll(io, plan.written());
     if (!try confirm(io)) return error.Cancelled;
 
-    const current = try castle.resolve(io, root, name, .modify);
+    const current = try castle.resolve(io, root, arena, home, name, .modify);
     defer current.close(io);
     if ((try current.stat(io)).inode != original.inode or !eql(u8, path, try current.realPathFileAlloc(io, ".", arena)))
         return error.Changed;

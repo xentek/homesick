@@ -67,8 +67,8 @@ fn lessThan(_: void, a: Path, b: Path) bool {
     return std.mem.lessThan(u8, a, b);
 }
 
-pub fn collect(io: Io, arena: std.mem.Allocator, root: Dir, name: Path) !Plan {
-    const repo = try castle.resolve(io, root, name, .modify);
+pub fn collect(io: Io, arena: std.mem.Allocator, root: Dir, home: []const u8, name: Path) !Plan {
+    const repo = try castle.resolve(io, root, arena, home, name, .modify);
     defer repo.close(io);
     return collectRepo(io, arena, repo);
 }
@@ -181,12 +181,12 @@ test "nested shares enumerate only listed levels, once, without writing to HOME"
     try tmp.dir.writeFile(io, .{ .sub_path = base ++ "home/.profile", .data = "" });
     const nested = ".config/app\n.config/app\n";
     try tmp.dir.writeFile(io, .{ .sub_path = base ++ ".homesick_subdir", .data = nested });
-    const plan = try collect(io, arena.allocator(), tmp.dir, "work");
+    const plan = try collect(io, arena.allocator(), tmp.dir, "", "work");
     try std.testing.expectEqual(3, plan.paths.len);
     for (plan.paths, [_]Path{ ".config/app/settings", ".profile", "bin" }) |actual, expected|
         try std.testing.expectEqualStrings(expected, actual);
     try tmp.dir.writeFile(io, .{ .sub_path = base ++ ".homesick_subdir", .data = nested ++ ".config\r\n" });
-    const both = try collect(io, arena.allocator(), tmp.dir, "work");
+    const both = try collect(io, arena.allocator(), tmp.dir, "", "work");
     try std.testing.expectEqual(4, both.paths.len);
     try std.testing.expectEqualStrings(".config/other", both.paths[1]);
     try std.testing.expectError(error.FileNotFound, tmp.dir.statFile(io, ".config", .{}));

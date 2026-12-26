@@ -41,10 +41,14 @@ pub fn run(init: std.process.Init, repo: []const u8, name: ?[]const u8, opts: Op
     if (!Dir.path.isAbsolute(home)) return error.InvalidHome;
     const root = try Dir.openDirAbsolute(io, home, .{});
     defer root.close(io);
-    if (name) |n| try castle.requireAvailable(io, root, n);
+    if (name) |n| try castle.requireAvailable(io, root, home, n);
     if (opts.dry_run) {
-        if (name) |n| return Options.preview(io, arena, "Would clone into ~/.homezick/repos/{s}. Repository access is unverified offline.", .{n});
-        return Options.preview(io, arena, "Would clone under ~/.homezick/repos. Git chooses the name during cloning, so access and collisions are unverified offline.", .{});
+        const homezick = try Dir.path.join(arena, &.{ home, ".homezick", "repos" });
+        if (name) |n| {
+            const path = try Dir.path.join(arena, &.{ homezick, n });
+            return Options.preview(io, arena, "Would clone into {s}. Repository access is unverified offline.", .{path});
+        }
+        return Options.preview(io, arena, "Would clone under {s}. Git chooses the name during cloning, so access and collisions are unverified offline.", .{homezick});
     }
     const repos = try castle.ensureRepos(io, root);
     defer repos.close(io);
@@ -72,7 +76,7 @@ pub fn run(init: std.process.Init, repo: []const u8, name: ?[]const u8, opts: Op
     if (entry.kind != .directory or !castle.validName(entry.name)) return error.InvalidCastle;
     const dest = try arena.dupe(u8, entry.name);
     if (try iter.next(io) != null) return error.CloneFailed;
-    try castle.requireAvailable(io, root, dest);
+    try castle.requireAvailable(io, root, home, dest);
     try stage.renamePreserve(dest, repos, dest, io);
 }
 
@@ -84,7 +88,7 @@ pub fn diagnostic(err: anyerror) []const u8 {
         error.GitUnavailable => "Cannot start Git. Check that git is installed and on PATH.\n",
         error.CloneFailed => "Git clone failed. Check the repository and your access.\n",
         error.AmbiguousCastle, error.PathAlreadyExists => "Castle destination already exists. Choose another name.\n",
-        else => "Cannot store the castle. Check HOME, permissions and symlinks under ~/.homezick/repos and ~/.homesick/repos.\n",
+        else => "Cannot store the castle. Check HOME, permissions and symlinks.\n",
     };
 }
 

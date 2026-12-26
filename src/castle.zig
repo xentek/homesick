@@ -58,14 +58,18 @@ fn probe(io: std.Io, root: Dir, store: []const u8, name: []const u8) !?Dir {
     };
 }
 
-pub fn resolve(io: std.Io, root: Dir, name: []const u8, intent: enum { read, modify }) !Dir {
+pub fn resolve(io: std.Io, root: Dir, allocator: std.mem.Allocator, home: []const u8, name: []const u8, intent: enum { read, modify }) !Dir {
     if (!validName(name)) return error.InvalidCastle;
     const preferred = try probe(io, root, current, name);
     errdefer if (preferred) |dir| dir.close(io);
     const old = try probe(io, root, legacy, name);
     errdefer if (old) |dir| dir.close(io);
     if (preferred != null and old != null) {
-        std.debug.print("Castle exists at both ~/.homezick/repos/{s} and ~/.homesick/repos/{s}.\n", .{ name, name });
+        const homezick = try Dir.path.join(allocator, &.{ home, ".homezick", "repos" });
+        const homesick = try Dir.path.join(allocator, &.{ home, ".homesick", "repos" });
+        std.debug.print("Castle exists at both {s}/{s} and {s}/{s}.\n", .{ homezick, name, homesick, name });
+        allocator.free(homezick);
+        allocator.free(homesick);
         if (intent != .read) return error.AmbiguousCastle;
         old.?.close(io);
         return preferred.?;
@@ -73,8 +77,8 @@ pub fn resolve(io: std.Io, root: Dir, name: []const u8, intent: enum { read, mod
     return preferred orelse old orelse error.FileNotFound;
 }
 
-pub fn requireAvailable(io: std.Io, root: Dir, name: []const u8) !void {
-    const dir = resolve(io, root, name, .modify) catch |err| switch (err) {
+pub fn requireAvailable(io: std.Io, root: Dir, home: []const u8, name: []const u8) !void {
+    const dir = resolve(io, root, std.heap.page_allocator, home, name, .modify) catch |err| switch (err) {
         error.FileNotFound => return,
         else => return err,
     };
@@ -110,13 +114,13 @@ test "duplicate castles prefer the new store for reads and reject writes" {
     const io = std.testing.io;
     var tmp = std.testing.tmpDir(.{});
     defer tmp.cleanup();
-    try requireAvailable(io, tmp.dir, "work");
+    try requireAvailable(io, tmp.dir, "", "work");
     try tmp.dir.createDirPath(io, ".homesick/repos/work");
-    try std.testing.expectError(error.PathAlreadyExists, requireAvailable(io, tmp.dir, "work"));
+    try std.testing.expectError(error.PathAlreadyExists, requireAvailable(io, tmp.dir, "", "work"));
     try tmp.dir.createDirPath(io, ".homezick/repos/work/home");
-    const dir = try resolve(io, tmp.dir, "work", .read);
+    const dir = try resolve(io, tmp.dir, std.testing.allocator, "", "work", .read);
     defer dir.close(io);
     try std.testing.expectEqual(.directory, (try dir.statFile(io, "home", .{})).kind);
-    try std.testing.expectError(error.AmbiguousCastle, resolve(io, tmp.dir, "work", .modify));
+    try std.testing.expectError(error.AmbiguousCastle, resolve(io, tmp.dir, std.testing.allocator, "", "work", .modify));
 }
 // LCOV_EXCL_STOP

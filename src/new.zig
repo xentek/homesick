@@ -69,7 +69,7 @@ pub fn run(init: std.process.Init, name: Str, parent: ?Str, opts: Options) !void
 
     const root = try Dir.openDirAbsolute(io, if (internal) home else "/", .{});
     defer root.close(io);
-    if (internal) try castle.requireAvailable(io, root, name);
+    if (internal) try castle.requireAvailable(io, root, home, name);
     const relative = if (internal) castle.current ++ "/repos" else path;
     const parent_dir = mapping.openPath(io, root, relative, !opts.dry_run) catch |err| blk: {
         if (opts.dry_run and err == error.FileNotFound) break :blk null;
@@ -98,7 +98,7 @@ pub fn run(init: std.process.Init, name: Str, parent: ?Str, opts: Options) !void
     const stage = try dir.openDir(io, temp, .{ .follow_symlinks = false });
     defer stage.close(io);
     try populate(init, stage, opts.subdir);
-    if (internal) try castle.requireAvailable(io, root, name);
+    if (internal) try castle.requireAvailable(io, root, home, name);
     try dir.renamePreserve(temp, dir, name, io);
     if (!opts.quiet) std.debug.print("Created {s}\n", .{destination});
 }

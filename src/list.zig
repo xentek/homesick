@@ -131,7 +131,7 @@ pub fn run(init: std.process.Init, name: ?Str) !Str {
     const root = try Dir.openDirAbsolute(io, home, .{});
     defer root.close(io);
     if (name) |n| {
-        const dir = try castle.resolve(io, root, n, .read);
+        const dir = try castle.resolve(io, root, arena, home, n, .read);
         defer dir.close(io);
         return std.fmt.allocPrint(arena, "{s}\n", .{try dir.realPathFileAlloc(io, ".", arena)});
     }

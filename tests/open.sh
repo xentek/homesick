@@ -19,19 +19,19 @@ SHELL
 chmod +x "$SHELL"
 
 invoke() {
-    expected=$1
-    shift
-    set -- "$binary" "$@"
-    if test -n "${KCOV_DIR:-}"; then
-        set -- kcov --skip-solibs --include-path="$PWD/src" --exclude-region=LCOV_EXCL_START:LCOV_EXCL_STOP "$KCOV_DIR" "$@"
-    fi
-    status=0
-    printf 'input\n' | "$@" >"$HOME/out" 2>"$HOME/err" || status=$?
-    if test "$status" -ne "$expected"; then
-        cat "$HOME/err" >&2
-        echo "Expected $expected, got $status" >&2
-        exit 1
-    fi
+  expected=$1
+  shift
+  set -- "$binary" "$@"
+  if test -n "${KCOV_DIR:-}"; then
+    set -- kcov --skip-solibs --include-path="$PWD/src" --exclude-region=LCOV_EXCL_START:LCOV_EXCL_STOP "$KCOV_DIR" "$@"
+  fi
+  status=0
+  printf 'input\n' | "$@" >"$HOME/out" 2>"$HOME/err" || status=$?
+  if test "$status" -ne "$expected"; then
+    cat "$HOME/err" >&2
+    echo "Expected $expected, got $status" >&2
+    exit 1
+  fi
 }
 
 export CHILD_STATUS=0
@@ -51,10 +51,10 @@ current="$HOME/.homezick/repos/$name"
 mkdir -p "$legacy"
 echo 'echo unexpected >"$HOME/hook"' >"$legacy/.homesickrc"
 for command in open cd; do
-    invoke 0 -q "$command" "$name" --dry-run
-    grep -Fq "$legacy" "$HOME/out"
-    test ! -s "$HOME/err"
-    test ! -e "$HOME/started"
+  invoke 0 -q "$command" "$name" --dry-run
+  grep -Fq "$legacy" "$HOME/out"
+  test ! -s "$HOME/err"
+  test ! -e "$HOME/started"
 done
 invoke 0 open "$name"
 test "$(cat "$HOME/started")" = "$legacy"
@@ -76,9 +76,9 @@ ln -s "$legacy" "$HOME/.homezick/repos/unsafe"
 echo untouched >"$HOME/started"
 invoke 1 open unsafe
 for invalid in '' './shell' "$HOME/absent" "$HOME" "$HOME/started" "$SHELL -i"; do
-    SHELL="$invalid" invoke 1 open work
-    grep -q SHELL "$HOME/err"
-    test ! -s "$HOME/out"
+  SHELL="$invalid" invoke 1 open work
+  grep -q SHELL "$HOME/err"
+  test ! -s "$HOME/out"
 done
 unset SHELL
 invoke 1 cd work

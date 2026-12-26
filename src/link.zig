@@ -145,7 +145,7 @@ pub fn run(init: std.process.Init, castle: Path, mode: Mode, opts: Options) !voi
     if (!Dir.path.isAbsolute(home)) return error.InvalidHome;
     const root = try Dir.openDirAbsolute(io, home, .{});
     defer root.close(io);
-    const plan = try mapping.collect(io, arena, root, castle);
+    const plan = try mapping.collect(io, arena, root, home, castle);
 
     if (opts.dry_run and plan.paths.len == 0) return Options.preview(io, arena, "No entries to {s}.", .{@tagName(mode)});
 
