@@ -1,5 +1,5 @@
 #!/bin/sh
-# shellcheck shell=sh disable=SC2016,SC2012
+# shellcheck shell=sh disable=SC2016,SC2012,SC3013
 # All source and destination fixtures live under smoke.sh's temporary home.
 set -eu
 binary=$1
@@ -16,26 +16,29 @@ printf '.config\n.config\n' >"$castle/.homesick_subdir"
 echo ignored >"$castle/README.md"
 
 invoke() {
-    set -- "$binary" "$@"
-    if test -n "${KCOV_DIR:-}"; then
-        set -- "$(command -v kcov)" --include-path="$PWD/src" --exclude-region=LCOV_EXCL_START:LCOV_EXCL_STOP "$KCOV_DIR" "$@"
-    fi
-    PATH=/nonexistent "$@" >"$HOME/out" 2>"$HOME/err"
+  set -- "$binary" "$@"
+  if test -n "${KCOV_DIR:-}"; then
+    set -- "$(command -v kcov)" --include-path="$PWD/src" --exclude-region=LCOV_EXCL_START:LCOV_EXCL_STOP "$KCOV_DIR" "$@"
+  fi
+  PATH=/nonexistent "$@" >"$HOME/out" 2>"$HOME/err"
 }
 
 run() {
-    invoke link "$@"
+  invoke link "$@"
 }
 
 reject() {
-    if run "$@"; then
-        echo "Expected link failure" >&2
-        exit 1
-    fi
-    test -s "$HOME/err"
+  if run "$@"; then
+    echo "Expected link failure" >&2
+    exit 1
+  fi
+  test -s "$HOME/err"
 }
 
-run work </dev/null || { cat "$HOME/err"; exit 1; }
+run work </dev/null || {
+  cat "$HOME/err"
+  exit 1
+}
 test -L "$HOME/.profile"
 test -L "$HOME/plain"
 test -L "$HOME/bin"
@@ -58,8 +61,8 @@ echo ruby >"$src/ruby"
 invoke unlink work </dev/null
 grep -q 'Unlinked ~/.profile' "$HOME/err"
 for path in .profile plain bin empty ruby '.config/app settings' .config/relative; do
-    test ! -L "$HOME/$path"
-    test ! -e "$HOME/$path"
+  test ! -L "$HOME/$path"
+  test ! -e "$HOME/$path"
 done
 test -d "$HOME/.config"
 grep -q keep "$HOME/.config/local"
@@ -101,9 +104,9 @@ mkdir -p "$bad/home/shared/deep" "$HOME/outside"
 echo pending >"$bad/home/aaa"
 echo nested >"$bad/home/shared/deep/item"
 for path in '../outside' /absolute missing 'shared/../deep' '.homesick/repos' '.homezick/repos'; do
-    echo "$path" >"$bad/.homesick_subdir"
-    reject bad </dev/null
-    test ! -L "$HOME/aaa"
+  echo "$path" >"$bad/.homesick_subdir"
+  reject bad </dev/null
+  test ! -L "$HOME/aaa"
 done
 ln -s "$HOME/outside" "$bad/home/escape"
 echo escape >"$bad/.homesick_subdir"
@@ -184,23 +187,23 @@ test -z "$(find "$HOME" -name '.homesick-replace-*' -print)"
 
 # Either manifest works in either store, including nested shared directories.
 for store in .homezick .homesick; do
-    for marker in .homezick_subdir .homesick_subdir; do
-        export HOME="$2/$store-$marker"
-        repo=$HOME/$store/repos/work
-        mkdir -p "$repo/home/.config/app"
-        echo data >"$repo/home/.config/app/file"
-        echo .config/app >"$repo/$marker"
-        run work
-        test ! -L "$HOME/.config"
-        test ! -L "$HOME/.config/app"
-        # Temporary directories can have a different physical path on macOS.
-        test -L "$HOME/.config/app/file"
-        test "$HOME/.config/app/file" -ef "$repo/home/.config/app/file"
-        invoke unlink work
-        test ! -L "$HOME/.config/app/file"
-        test "$(cat "$repo/$marker")" = .config/app
-        test "$(ls -A "$repo" | wc -l)" -eq 2
-    done
+  for marker in .homezick_subdir .homesick_subdir; do
+    export HOME="$2/$store-$marker"
+    repo=$HOME/$store/repos/work
+    mkdir -p "$repo/home/.config/app"
+    echo data >"$repo/home/.config/app/file"
+    echo .config/app >"$repo/$marker"
+    run work
+    test ! -L "$HOME/.config"
+    test ! -L "$HOME/.config/app"
+    # Temporary directories can have a different physical path on macOS.
+    test -L "$HOME/.config/app/file"
+    test "$HOME/.config/app/file" -ef "$repo/home/.config/app/file"
+    invoke unlink work
+    test ! -L "$HOME/.config/app/file"
+    test "$(cat "$repo/$marker")" = .config/app
+    test "$(ls -A "$repo" | wc -l)" -eq 2
+  done
 done
 
 cp "$repo/.homesick_subdir" "$repo/.homezick_subdir"
@@ -215,20 +218,20 @@ test ! -L "$HOME/another"
 cp "$repo/.homezick_subdir" "$repo/.homesick_subdir"
 mkdir -p "$HOME/.homezick/repos/work/home"
 for command in link unlink; do
-    if invoke "$command" work; then exit 1; fi
-    grep -Fq "$HOME/.homezick/repos/work" "$HOME/err"
-    grep -Fq "$HOME/.homesick/repos/work" "$HOME/err"
+  if invoke "$command" work; then exit 1; fi
+  grep -Fq "$HOME/.homezick/repos/work" "$HOME/err"
+  grep -Fq "$HOME/.homesick/repos/work" "$HOME/err"
 done
 test -L "$HOME/.config/app/file"
 test ! -L "$HOME/another"
 
 for component in .homezick .homezick/repos .homezick/repos/work; do
-    HOME=$(mktemp -d "$2/unsafe.XXXXXX")
-    mkdir -p "$HOME/.homesick/repos/work/home" "$HOME/$(dirname "$component")"
-    touch "$HOME/.homesick/repos/work/home/file"
-    ln -s "$HOME/missing" "$HOME/$component"
-    reject work
-    test ! -L "$HOME/file"
+  HOME=$(mktemp -d "$2/unsafe.XXXXXX")
+  mkdir -p "$HOME/.homesick/repos/work/home" "$HOME/$(dirname "$component")"
+  touch "$HOME/.homesick/repos/work/home/file"
+  ln -s "$HOME/missing" "$HOME/$component"
+  reject work
+  test ! -L "$HOME/file"
 done
 
 export HOME="$2/options-home"
